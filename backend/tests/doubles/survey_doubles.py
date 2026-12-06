@@ -3,7 +3,7 @@
 - `InMemorySurveyRepository` (fake): cumple el `Protocol` `SurveyRepository`
   (CT-04, CT-05, CT-07, CT-08) guardando las encuestas en un diccionario.
 - `StubCategorizationService` (stub): reemplaza a `CategorizationService`
-  (CT-10) y devuelve un resultado fijo.
+  (CT-10) y devuelve un resultado fijo o lanza el error configurado.
 - `StubSurveyManager` (stub): reemplaza a `SurveyManager` (CT-03, CT-06, CT-09)
   para probar `SurveyRouter` sin base de datos.
 """
@@ -175,13 +175,16 @@ class InMemorySurveyRepository:
 
 
 class StubCategorizationService(CategorizationService):
-    """Stub de `CategorizationService`: respuesta fija y registro de llamadas."""
+    """Stub de `CategorizationService`: resultado fijo o error; registra llamadas."""
 
     def __init__(
-        self, result_category: FinancialCategory = FinancialCategory.MODERATE
+        self,
+        result_category: FinancialCategory = FinancialCategory.MODERATE,
+        error: Exception | None = None,
     ) -> None:
         # No llama a super(): el stub no necesita motor ni repositorio reales.
         self._result_category = result_category
+        self._error = error
         self.calls: list[tuple[UUID, UUID, list[ScoredAnswerDTO]]] = []
 
     def evaluate_profile(
@@ -191,6 +194,8 @@ class StubCategorizationService(CategorizationService):
         answers: list[ScoredAnswerDTO],
     ) -> EvaluationResult:
         self.calls.append((user_id, survey_id, answers))
+        if self._error is not None:
+            raise self._error
         return build_result(survey_id, self._result_category)
 
 

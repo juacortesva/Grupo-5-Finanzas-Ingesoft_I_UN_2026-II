@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Versión** | 1.1 (2026-12-05) — SCRUM-15 (guardado y reanudación). 1.0 (2026-11-26) — SCRUM-11 (inicio y evaluación) |
+| **Versión** | 1.2 (2026-12-06) — SCRUM-19 (tolerancia a fallos, BR-06). 1.1 (2026-12-05) — SCRUM-15 (guardado y reanudación). 1.0 (2026-11-26) — SCRUM-11 (inicio y evaluación) |
 | **Estado** | En revisión |
-| **Trazabilidad** | `REQ-01` · CT-03, CT-06, CT-09, CT-10, CT-11 · `ADR-0003` (frontera por DTOs) · `docs/code_style.md` §8 (AAA y nomenclatura de pruebas) |
+| **Trazabilidad** | `REQ-01` · CT-03, CT-06, CT-09, CT-10, CT-11 · BR-06 · `ADR-0005` · `ADR-0003` (frontera por DTOs) · `docs/code_style.md` §8 (AAA y nomenclatura de pruebas) |
 | **Código** | `backend/tests/doubles/` |
 
 ## 1. Propósito
@@ -28,6 +28,7 @@ Tipos usados (terminología de Meszaros):
 | `InMemorySurveyRepository` | Fake | `SqlAlchemySurveyRepository` | CT-04, CT-05, CT-07, CT-08 | Capa de servicio (`SurveyManager`) |
 | `StubCategorizationService` | Stub | `CategorizationService` | CT-10 | Capa de servicio (`SurveyManager`) |
 | `InMemoryProfileRepository` | Fake | `SqlAlchemyProfileRepository` | CT-12 | Capa de servicio (`CategorizationService`) |
+| `FailingScoringEngine` | Stub | `ScoringEngine` | CT-11 (falla técnica, BR-06) | Capa de servicio (`CategorizationService`) |
 
 Funciones de apoyo (`survey_doubles.py`): `build_question`, `build_catalog`, `build_survey` y `build_result` construyen entidades de dominio válidas para la sección *Arrange* de las pruebas.
 
@@ -52,10 +53,16 @@ Funciones de apoyo (`survey_doubles.py`): `build_question`, `build_catalog`, `bu
 ### 3.3 `StubCategorizationService`
 
 * `evaluate_profile` devuelve `build_result(survey_id, result_category)` y registra `(user_id, survey_id, answers)` en `calls`, para verificar que `SurveyManager` envía los `ScoredAnswerDTO` con `Decimal`.
+* Con `result_category=FinancialCategory.UNDER_EVALUATION` devuelve el resultado provisional (`ERROR`, `totalScore = null`); con `error` (por ejemplo `EvaluationPersistenceError`) lo lanza, para verificar la propagación de CT-09.
 
 ### 3.4 `InMemoryProfileRepository`
 
 * `save_category` hace *upsert* por `user_id` (un perfil vigente, `BR-04`) y registra cada `ProfileEvaluation` recibida en `received`.
+* `fail_definitive=True` lanza un error técnico al guardar una evaluación `COMPLETED`; `fail_provisional=True`, al guardar una `ERROR`. Juntos simulan la falla doble de CT-10.
+
+### 3.5 `FailingScoringEngine`
+
+* `FailingScoringEngine(fail_on="calculate_score")` o `fail_on="determine_category"` lanza un error técnico en ese paso y usa el motor real en el otro, para simular el Escenario 3 de `REQ-01`.
 
 ## 4. Uso
 

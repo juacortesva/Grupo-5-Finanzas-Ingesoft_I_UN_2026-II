@@ -80,7 +80,7 @@ Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
 │       ├── conftest.py                                  # Soporta PostgreSQL real (TEST_DATABASE_URL) y fallback SQLite
 │       ├── doubles/ (survey_doubles.py, categorization_doubles.py)  # Dobles de prueba (docs/contracts/dobles-de-prueba.md)
 │       ├── survey/ (test_survey_contracts.py, test_survey_manager_unit.py, test_survey_router_with_stub.py)
-│       └── categorization/ (test_scoring_engine.py, test_categorization_service.py, test_categorization_service_unit.py)
+│       └── categorization/ (test_scoring_engine.py, test_scoring_engine_validations.py, test_categorization_service.py, test_categorization_service_unit.py)
 ├── frontend/
 │   ├── Dockerfile                                       # Build con Node + nginx
 │   ├── nginx.conf                                       # Sirve React y reenvía /api/ al backend
