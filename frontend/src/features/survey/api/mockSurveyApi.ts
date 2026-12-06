@@ -83,6 +83,7 @@ interface MockStoreState {
   startedAt: string;
   answers: AnswerDto[];
   simulateEvaluationError: boolean;
+  simulateDoublePersistenceError: boolean;
 }
 
 function createInitialState(): MockStoreState {
@@ -92,6 +93,7 @@ function createInitialState(): MockStoreState {
     startedAt: "2026-11-12T10:00:00Z",
     answers: [],
     simulateEvaluationError: false,
+    simulateDoublePersistenceError: false,
   };
 }
 
@@ -100,6 +102,11 @@ let store: MockStoreState = createInitialState();
 /** Reinicia o preconfigura el estado simulado (útil en pruebas unitarias). */
 export function resetMockSurveyState(partial?: Partial<MockStoreState>): void {
   store = { ...createInitialState(), ...partial };
+}
+
+/** Actualiza parcialmente el estado simulado sin reiniciar respuestas previas. */
+export function patchMockSurveyState(partial: Partial<MockStoreState>): void {
+  store = { ...store, ...partial };
 }
 
 /**
@@ -180,6 +187,9 @@ export const mockSurveyApi: SurveyApiPort = {
     );
     if (missingRequired) {
       throw new ApiError(422, "Faltan respuestas obligatorias por completar.");
+    }
+    if (store.simulateDoublePersistenceError) {
+      throw new ApiError(503, "No fue posible completar la evaluación");
     }
 
     store.status = SurveyStatus.COMPLETED;

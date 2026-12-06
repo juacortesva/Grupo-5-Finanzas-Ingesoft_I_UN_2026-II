@@ -1,5 +1,5 @@
 import { formatDecimalScore } from "../../../shared/utils/formatters";
-import { EvaluationResultResponse } from "../../survey/types";
+import { EvaluationResultResponse, EvaluationStatus, FinancialCategory } from "../../survey/types";
 import { CATEGORY_PRESENTATIONS } from "../types";
 
 interface FinancialDashboardPanelProps {
@@ -7,9 +7,25 @@ interface FinancialDashboardPanelProps {
   onReevaluate: () => void;
 }
 
+function DashboardProvisionalNotice() {
+  return (
+    <div className="provisional-status-box" role="status">
+      <p className="provisional-status-title">Estado provisional preventivo</p>
+      <p className="provisional-status-text">
+        Los lineamientos mostrados son preventivos mientras se completa la evaluación definitiva. Si
+        deseas realizar una nueva evaluación completa, usa el botón &quot;Volver a evaluar
+        perfil&quot;.
+      </p>
+    </div>
+  );
+}
+
 /** Panel principal con el resumen del perfil financiero asignado y su plan inicial. */
 export function FinancialDashboardPanel({ result, onReevaluate }: FinancialDashboardPanelProps) {
   const presentation = CATEGORY_PRESENTATIONS[result.assignedCategory];
+  const isProvisional =
+    result.evaluationStatus === EvaluationStatus.ERROR ||
+    result.assignedCategory === FinancialCategory.UNDER_EVALUATION;
 
   return (
     <section className="dashboard-panel" aria-live="polite">
@@ -22,10 +38,16 @@ export function FinancialDashboardPanel({ result, onReevaluate }: FinancialDashb
 
       <p className="category-description">{presentation.description}</p>
 
-      {result.totalScore !== null && (
-        <p className="category-score">
-          Puntaje ponderado: <strong>{formatDecimalScore(result.totalScore)}</strong>
-        </p>
+      {isProvisional ? (
+        <DashboardProvisionalNotice />
+      ) : (
+        result.totalScore !== null && (
+          <div className="result-meta">
+            <span className="score-pill">
+              Puntaje ponderado: <strong>{formatDecimalScore(result.totalScore)}</strong>
+            </span>
+          </div>
+        )
       )}
 
       <div className="dashboard-plan-section">

@@ -39,13 +39,16 @@ export const CATEGORY_PRESENTATIONS: Readonly<Record<FinancialCategory, Category
     ],
   },
   [FinancialCategory.UNDER_EVALUATION]: {
-    title: "En Evaluación (Provisional)",
+    title: "Evaluación provisional en curso",
     description:
-      "Tu encuesta se guardó correctamente, pero ocurrió una falla temporal al evaluarla.",
+      "Tus respuestas quedaron guardadas de forma segura y la encuesta fue cerrada. El cálculo " +
+      "definitivo de tu perfil está pendiente de procesamiento; mientras tanto aplicamos " +
+      "lineamientos conservadores de resguardo.",
     badgeTone: "provisional",
     planHighlights: [
-      "Tus respuestas permanecen seguras y cerradas sin pérdida de información.",
-      "Puedes continuar explorando la plataforma mientras se regulariza tu evaluación.",
+      "Tus respuestas permanecen registradas de forma definitiva; no necesitas repetir el proceso.",
+      "Prioriza liquidez en instrumentos de bajo riesgo mientras se emite tu perfil definitivo.",
+      "Evita comprometer capital en activos volátiles hasta confirmar tu categoría final.",
     ],
   },
 };

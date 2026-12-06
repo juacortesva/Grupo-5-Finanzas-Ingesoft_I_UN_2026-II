@@ -1,14 +1,31 @@
 import { formatDecimalScore } from "../../../shared/utils/formatters";
+import { EvaluationResultResponse, EvaluationStatus, FinancialCategory } from "../../survey/types";
 import { CATEGORY_PRESENTATIONS } from "../types";
-import { EvaluationResultResponse, EvaluationStatus } from "../../survey/types";
 
 interface CategorySummaryPanelProps {
   result: EvaluationResultResponse;
 }
 
+function ProvisionalStatusBox() {
+  return (
+    <div className="provisional-status-box" role="status">
+      <p className="provisional-status-title">Resultado provisional activo</p>
+      <p className="provisional-status-text">
+        Tus respuestas ya quedaron registradas de forma definitiva. Puedes continuar al panel
+        principal con lineamientos provisionales seguros.
+      </p>
+      <p className="result-meta">
+        Puntaje definitivo: <strong>No disponible</strong>
+      </p>
+    </div>
+  );
+}
+
 export function CategorySummaryPanel({ result }: CategorySummaryPanelProps) {
   const presentation = CATEGORY_PRESENTATIONS[result.assignedCategory];
-  const isProvisional = result.evaluationStatus === EvaluationStatus.ERROR;
+  const isProvisional =
+    result.evaluationStatus === EvaluationStatus.ERROR ||
+    result.assignedCategory === FinancialCategory.UNDER_EVALUATION;
 
   return (
     <div className="category-summary">
@@ -19,14 +36,15 @@ export function CategorySummaryPanel({ result }: CategorySummaryPanelProps) {
       <p className="category-description">{presentation.description}</p>
 
       {isProvisional ? (
-        <div className="provisional-notice" role="status">
-          No fue posible calcular tu puntaje definitivo en este intento, pero tu encuesta quedó
-          registrada y puedes continuar hacia el panel principal.
-        </div>
+        <ProvisionalStatusBox />
       ) : (
-        <p className="category-score">
-          Puntaje ponderado: <strong>{formatDecimalScore(result.totalScore)}</strong>
-        </p>
+        result.totalScore !== null && (
+          <div className="result-meta">
+            <span className="score-pill">
+              Puntaje ponderado: <strong>{formatDecimalScore(result.totalScore)}</strong>
+            </span>
+          </div>
+        )
       )}
 
       <ul className="plan-highlights">
