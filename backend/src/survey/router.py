@@ -34,10 +34,10 @@ def _to_draft_response(survey: Survey) -> SurveyDraftResponse:
                         selected_option=opt.option_number,
                         label=opt.text,
                     )
-                    for opt in q.options
+                    for opt in sorted(q.options, key=lambda o: o.option_number)
                 ],
             )
-            for q in survey.questions
+            for q in sorted(survey.questions, key=lambda item: item.display_order)
         ],
         answers=[
             AnswerDTO(
