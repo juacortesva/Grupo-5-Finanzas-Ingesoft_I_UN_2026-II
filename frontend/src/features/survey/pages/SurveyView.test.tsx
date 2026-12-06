@@ -26,7 +26,7 @@ describe("SurveyView", () => {
 
     // Assert
     await waitFor(() => {
-      expect(screen.getByText("Respuesta guardada en tu borrador.")).toBeInTheDocument();
+      expect(screen.getByText("Guardado en tu borrador")).toBeInTheDocument();
     });
   });
 
