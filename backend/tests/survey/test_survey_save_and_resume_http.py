@@ -51,6 +51,9 @@ def test_save_answer_when_valid_payload_then_returns_204_empty_body(
     assert response.status_code == 204
     assert response.content == b""
     assert stub_manager.calls == ["save_answer"]
+    assert len(stub_manager.saved_payloads) == 1
+    assert stub_manager.saved_payloads[0].question_id == 1
+    assert stub_manager.saved_payloads[0].selected_option == 2
 
 
 def test_save_answer_when_unauthenticated_then_returns_401(

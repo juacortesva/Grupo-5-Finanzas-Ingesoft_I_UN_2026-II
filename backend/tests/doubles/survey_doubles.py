@@ -4,8 +4,8 @@
   (CT-04, CT-05, CT-07, CT-08) guardando las encuestas en un diccionario.
 - `StubCategorizationService` (stub): reemplaza a `CategorizationService`
   (CT-10) y devuelve un resultado fijo.
-- `StubSurveyManager` (stub): reemplaza a `SurveyManager` (CT-03, CT-09) para
-  probar `SurveyRouter` sin base de datos.
+- `StubSurveyManager` (stub): reemplaza a `SurveyManager` (CT-03, CT-06, CT-09)
+  para probar `SurveyRouter` sin base de datos.
 """
 
 from datetime import UTC, datetime
@@ -197,9 +197,11 @@ class StubCategorizationService(CategorizationService):
 class StubSurveyManager(SurveyManager):
     """Stub de `SurveyManager` para probar `SurveyRouter` sin base de datos.
 
-    Devuelve un borrador fijo en `start_survey` y un `EvaluationResult` fijo en
-    `complete_survey`. Si se configura `error`, todas las operaciones lo lanzan
-    (útil para verificar la traducción a 404, 409, 422 o 503 en el router).
+    Devuelve un borrador fijo en `start_survey` y `resume_survey`, registra cada
+    `SaveAnswerRequest` de `save_answer` en `saved_payloads` y devuelve un
+    `EvaluationResult` fijo en `complete_survey`. Si se configura `error`, todas
+    las operaciones lo lanzan (útil para verificar la traducción a 404, 409, 422
+    o 503 en el router).
     """
 
     def __init__(
@@ -213,15 +215,21 @@ class StubSurveyManager(SurveyManager):
         self.result_category = result_category
         self.error = error
         self.calls: list[str] = []
+        self.saved_payloads: list[SaveAnswerRequest] = []
 
     def start_survey(self, user_id: UUID) -> Survey:
         self._register("start_survey")
         return self.draft.model_copy(update={"user_id": user_id})
 
+    def resume_survey(self, user_id: UUID) -> Survey | None:
+        self._register("resume_survey")
+        return self.draft.model_copy(update={"user_id": user_id})
+
     def save_answer(
-        self, survey_id: UUID, user_id: UUID, answer: SaveAnswerRequest
+        self, survey_id: UUID, user_id: UUID, payload: SaveAnswerRequest
     ) -> None:
         self._register("save_answer")
+        self.saved_payloads.append(payload)
 
     def complete_survey(self, survey_id: UUID, user_id: UUID) -> EvaluationResult:
         self._register("complete_survey")
