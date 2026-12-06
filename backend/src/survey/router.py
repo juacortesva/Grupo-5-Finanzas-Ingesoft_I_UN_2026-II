@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/surveys", tags=["Surveys"])
 
 
 def _to_draft_response(survey: Survey) -> SurveyDraftResponse:
+    ordered_questions = sorted(survey.questions, key=lambda q: q.display_order)
     return SurveyDraftResponse(
         survey_id=survey.survey_id,
         status=survey.status,
@@ -37,7 +38,7 @@ def _to_draft_response(survey: Survey) -> SurveyDraftResponse:
                     for opt in sorted(q.options, key=lambda o: o.option_number)
                 ],
             )
-            for q in sorted(survey.questions, key=lambda item: item.display_order)
+            for q in ordered_questions
         ],
         answers=[
             AnswerDTO(
@@ -71,6 +72,7 @@ def start_survey(
         401: {"model": ErrorResponse},
         404: {"model": ErrorResponse},
         409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
     },
 )
 def save_answer(

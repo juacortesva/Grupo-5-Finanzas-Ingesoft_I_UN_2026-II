@@ -3,10 +3,11 @@ import { EvaluationResultResponse, EvaluationStatus } from "../types";
 
 interface SurveyResultCardProps {
   result: EvaluationResultResponse;
+  onContinue: () => void;
   onRestart: () => void;
 }
 
-export function SurveyResultCard({ result, onRestart }: SurveyResultCardProps) {
+export function SurveyResultCard({ result, onContinue, onRestart }: SurveyResultCardProps) {
   const isProvisional = result.evaluationStatus === EvaluationStatus.ERROR;
 
   return (
@@ -20,6 +21,9 @@ export function SurveyResultCard({ result, onRestart }: SurveyResultCardProps) {
       <CategorySummaryPanel result={result} />
 
       <div className="result-actions">
+        <button type="button" className="primary-button" onClick={onContinue}>
+          Continuar al panel principal
+        </button>
         <button type="button" className="secondary-button" onClick={onRestart}>
           Realizar nueva evaluación
         </button>
