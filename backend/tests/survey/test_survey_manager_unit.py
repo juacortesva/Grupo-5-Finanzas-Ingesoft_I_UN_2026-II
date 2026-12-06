@@ -10,8 +10,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from src.categorization.enums import EvaluationStatus
-from src.core.exceptions import InvalidStateError, NotFoundError, ValidationError
+from src.categorization.enums import EvaluationStatus, FinancialCategory
+from src.core.exceptions import (
+    EvaluationPersistenceError,
+    InvalidStateError,
+    NotFoundError,
+    ValidationError,
+)
 from src.survey.enums import SurveyStatus
 from src.survey.schemas import Answer, SaveAnswerRequest, Survey
 from src.survey.service import SurveyManager
@@ -317,3 +322,33 @@ def test_complete_survey_when_survey_of_other_user_then_raises_not_found() -> No
         manager.complete_survey(foreign.survey_id, USER_ID)
     assert repo.surveys[foreign.survey_id].status == SurveyStatus.DRAFT
     assert stub.calls == []
+
+
+def test_complete_survey_when_evaluation_provisional_then_returns_error_br06() -> None:
+    # Arrange
+    stub = StubCategorizationService(FinancialCategory.UNDER_EVALUATION)
+    manager, repo, _ = _make_manager(stub=stub)
+    draft = _answered_draft(repo, USER_ID)
+
+    # Act
+    result = manager.complete_survey(draft.survey_id, USER_ID)
+
+    # Assert (CT-09: la API responde 200 con evaluationStatus = ERROR)
+    assert result.assigned_category == FinancialCategory.UNDER_EVALUATION
+    assert result.evaluation_status == EvaluationStatus.ERROR
+    assert result.total_score is None
+    assert repo.surveys[draft.survey_id].status == SurveyStatus.COMPLETED
+
+
+def test_complete_survey_when_double_failure_then_propagates_and_stays_completed() -> (
+    None
+):
+    # Arrange
+    stub = StubCategorizationService(error=EvaluationPersistenceError("doble falla"))
+    manager, repo, _ = _make_manager(stub=stub)
+    draft = _answered_draft(repo, USER_ID)
+
+    # Act & Assert (CT-09: la API responde 503; la encuesta no se reabre)
+    with pytest.raises(EvaluationPersistenceError):
+        manager.complete_survey(draft.survey_id, USER_ID)
+    assert repo.surveys[draft.survey_id].status == SurveyStatus.COMPLETED
