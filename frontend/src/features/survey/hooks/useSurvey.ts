@@ -20,21 +20,29 @@ export interface UseSurveyState {
   errorMessage: string | null;
   result: EvaluationResultResponse | null;
   allRequiredAnswered: boolean;
+  pendingRequiredCount: number;
   selectOption: (questionId: number, selectedOption: number) => Promise<void>;
   goToPreviousQuestion: () => void;
   goToNextQuestion: () => void;
+  goToFirstPendingQuestion: () => void;
   submitSurvey: () => Promise<void>;
   restartSurvey: () => Promise<void>;
+  retryLoad: () => Promise<void>;
 }
 
-function areAllRequiredAnswered(
+function countPendingRequired(
   questions: QuestionDto[],
   answers: Readonly<Record<number, number>>,
-): boolean {
-  if (questions.length === 0) {
-    return false;
-  }
-  return questions.every((q) => !q.isRequired || answers[q.questionId] !== undefined);
+): number {
+  return questions.filter((q) => q.isRequired && answers[q.questionId] === undefined).length;
+}
+
+function findFirstPendingIndex(
+  questions: QuestionDto[],
+  answers: Readonly<Record<number, number>>,
+): number {
+  const index = questions.findIndex((q) => q.isRequired && answers[q.questionId] === undefined);
+  return index >= 0 ? index : 0;
 }
 
 /** Custom hook que orquesta el ciclo de vida de la encuesta (CT-01, CT-06 y CT-09). */
@@ -45,13 +53,20 @@ export function useSurvey(api: SurveyApiPort = surveyApi): UseSurveyState {
   const navigation = useSurveyNavigation(loader, feedback);
   const submission = useSurveySubmission(api, loader.view.draft, feedback);
   const { sortedQuestions, currentIndex, selectedOptionByQuestion } = loader.view;
-  const { loadSurvey } = loader;
+  const { loadSurvey, setCurrentIndex } = loader;
+  const { setSaveFeedback } = feedback;
   const { resetResult } = submission;
 
-  const allRequiredAnswered = useMemo(
-    () => areAllRequiredAnswered(sortedQuestions, selectedOptionByQuestion),
+  const pendingRequiredCount = useMemo(
+    () => countPendingRequired(sortedQuestions, selectedOptionByQuestion),
     [sortedQuestions, selectedOptionByQuestion],
   );
+  const allRequiredAnswered = sortedQuestions.length > 0 && pendingRequiredCount === 0;
+
+  const goToFirstPendingQuestion = useCallback(() => {
+    setCurrentIndex(findFirstPendingIndex(sortedQuestions, selectedOptionByQuestion));
+    setSaveFeedback(null);
+  }, [sortedQuestions, selectedOptionByQuestion, setCurrentIndex, setSaveFeedback]);
 
   const restartSurvey = useCallback(async () => {
     resetResult();
@@ -69,6 +84,9 @@ export function useSurvey(api: SurveyApiPort = surveyApi): UseSurveyState {
     result: submission.result,
     submitSurvey: submission.submitSurvey,
     allRequiredAnswered,
+    pendingRequiredCount,
+    goToFirstPendingQuestion,
     restartSurvey,
+    retryLoad: loadSurvey,
   };
 }

@@ -144,9 +144,18 @@ def test_start_survey_when_resuming_draft_then_returns_saved_answers_without_val
     api: TestClient, stub_manager: StubSurveyManager
 ) -> None:
     # Arrange (CT-01 reanudación con respuestas previas persistidas)
+    base_catalog = build_catalog(size=2)
+    shuffled_questions = [
+        base_catalog[1].model_copy(
+            update={"options": list(reversed(base_catalog[1].options))}
+        ),
+        base_catalog[0].model_copy(
+            update={"options": list(reversed(base_catalog[0].options))}
+        ),
+    ]
     existing_draft = build_survey(
         user_id=USER_ID,
-        questions=build_catalog(size=2),
+        questions=shuffled_questions,
         answers=[
             Answer(question_id=1, selected_option=2, option_value=Decimal("20.00"))
         ],
@@ -161,6 +170,8 @@ def test_start_survey_when_resuming_draft_then_returns_saved_answers_without_val
     body = response.json()
     assert body["surveyId"] == str(existing_draft.survey_id)
     assert body["status"] == "DRAFT"
+    assert [q["displayOrder"] for q in body["questions"]] == [1, 2]
+    assert [o["selectedOption"] for o in body["questions"][0]["options"]] == [1, 2]
     assert body["answers"] == [{"questionId": 1, "selectedOption": 2}]
     assert "optionValue" not in body["answers"][0]
     assert stub_manager.calls == ["start_survey"]

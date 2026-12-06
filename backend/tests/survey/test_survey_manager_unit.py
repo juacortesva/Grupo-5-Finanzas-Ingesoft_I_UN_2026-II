@@ -1,7 +1,8 @@
 """Pruebas unitarias de `SurveyManager` con dobles en memoria (sin base de datos).
 
 Cada prueba corresponde a una postcondición o a una fila de la tabla de fallos
-de CT-03 (start_survey) y CT-09 (complete_survey).
+de CT-03 (start_survey), CT-06 (save_answer), la reanudación del borrador
+(BR-02) y CT-09 (complete_survey).
 """
 
 from decimal import Decimal
@@ -9,10 +10,15 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from src.categorization.enums import EvaluationStatus
-from src.core.exceptions import InvalidStateError, NotFoundError, ValidationError
+from src.categorization.enums import EvaluationStatus, FinancialCategory
+from src.core.exceptions import (
+    EvaluationPersistenceError,
+    InvalidStateError,
+    NotFoundError,
+    ValidationError,
+)
 from src.survey.enums import SurveyStatus
-from src.survey.schemas import Answer, Survey
+from src.survey.schemas import Answer, SaveAnswerRequest, Survey
 from src.survey.service import SurveyManager
 from tests.doubles.survey_doubles import (
     InMemorySurveyRepository,
@@ -98,6 +104,152 @@ def test_start_survey_when_persistence_fails_then_propagates_error() -> None:
     assert repo.surveys == {}
 
 
+# ------------------------------------------------------- Reanudación (BR-02)
+
+
+def test_resume_survey_when_draft_exists_then_returns_saved_answers() -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    draft = _answered_draft(repo, USER_ID)
+
+    # Act
+    resumed = manager.resume_survey(USER_ID)
+
+    # Assert
+    assert resumed is not None
+    assert resumed.survey_id == draft.survey_id
+    assert resumed.answers == draft.answers
+
+
+def test_resume_survey_when_no_draft_then_returns_none() -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    repo.add(build_survey(USER_ID, repo.questions, status=SurveyStatus.COMPLETED))
+
+    # Act
+    resumed = manager.resume_survey(USER_ID)
+
+    # Assert
+    assert resumed is None
+
+
+# ---------------------------------------------------------------- CT-06
+
+
+def test_save_answer_when_valid_option_then_stores_server_resolved_value() -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    draft = repo.add(build_survey(USER_ID, repo.questions))
+    payload = SaveAnswerRequest(question_id=1, selected_option=2)
+
+    # Act
+    manager.save_answer(draft.survey_id, USER_ID, payload)
+
+    # Assert (option_value sale del catálogo, nunca del cliente)
+    assert repo.surveys[draft.survey_id].answers == [
+        Answer(question_id=1, selected_option=2, option_value=Decimal("20.00"))
+    ]
+
+
+def test_save_answer_when_question_answered_again_then_keeps_last_answer() -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    draft = repo.add(build_survey(USER_ID, repo.questions))
+    first = SaveAnswerRequest(question_id=1, selected_option=1)
+    manager.save_answer(draft.survey_id, USER_ID, first)
+
+    # Act
+    second = SaveAnswerRequest(question_id=1, selected_option=2)
+    manager.save_answer(draft.survey_id, USER_ID, second)
+
+    # Assert
+    stored = repo.surveys[draft.survey_id].answers
+    assert len(stored) == 1
+    assert stored[0].selected_option == 2
+
+
+def test_save_answer_when_same_answer_repeated_then_state_is_idempotent() -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    draft = repo.add(build_survey(USER_ID, repo.questions))
+    payload = SaveAnswerRequest(question_id=1, selected_option=1)
+    manager.save_answer(draft.survey_id, USER_ID, payload)
+    before = repo.surveys[draft.survey_id]
+
+    # Act
+    manager.save_answer(draft.survey_id, USER_ID, payload)
+
+    # Assert
+    assert repo.surveys[draft.survey_id].answers == before.answers
+
+
+@pytest.mark.parametrize(
+    "owner_id", [None, OTHER_USER_ID], ids=["inexistente", "de_otro_cliente"]
+)
+def test_save_answer_when_survey_not_owned_then_raises_not_found(
+    owner_id: UUID | None,
+) -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    survey_id = uuid4()
+    if owner_id is not None:
+        survey_id = repo.add(build_survey(owner_id, repo.questions)).survey_id
+    payload = SaveAnswerRequest(question_id=1, selected_option=1)
+
+    # Act & Assert (inexistente y ajena son indistinguibles, ADR-0006)
+    with pytest.raises(NotFoundError):
+        manager.save_answer(survey_id, USER_ID, payload)
+    assert all(s.answers == [] for s in repo.surveys.values())
+
+
+def test_save_answer_when_survey_completed_then_raises_invalid_state_br03() -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    closed = repo.add(
+        build_survey(USER_ID, repo.questions, status=SurveyStatus.COMPLETED)
+    )
+    payload = SaveAnswerRequest(question_id=1, selected_option=1)
+
+    # Act & Assert
+    with pytest.raises(InvalidStateError):
+        manager.save_answer(closed.survey_id, USER_ID, payload)
+    assert repo.surveys[closed.survey_id].answers == []
+
+
+def test_save_answer_when_closed_concurrently_then_raises_invalid_state() -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    draft = repo.add(build_survey(USER_ID, repo.questions))
+    repo.simulate_concurrent_close = True
+    payload = SaveAnswerRequest(question_id=1, selected_option=1)
+
+    # Act & Assert
+    with pytest.raises(InvalidStateError):
+        manager.save_answer(draft.survey_id, USER_ID, payload)
+    assert repo.surveys[draft.survey_id].answers == []
+
+
+@pytest.mark.parametrize(
+    ("question_id", "selected_option"),
+    [(99, 1), (1, 9)],
+    ids=["pregunta_inexistente", "opcion_ajena_a_la_pregunta"],
+)
+def test_save_answer_when_invalid_question_or_option_then_raises_validation(
+    question_id: int, selected_option: int
+) -> None:
+    # Arrange
+    manager, repo, _ = _make_manager()
+    draft = repo.add(build_survey(USER_ID, repo.questions))
+    payload = SaveAnswerRequest(
+        question_id=question_id, selected_option=selected_option
+    )
+
+    # Act & Assert
+    with pytest.raises(ValidationError):
+        manager.save_answer(draft.survey_id, USER_ID, payload)
+    assert repo.surveys[draft.survey_id].answers == []
+
+
 # ---------------------------------------------------------------- CT-09
 
 
@@ -170,3 +322,33 @@ def test_complete_survey_when_survey_of_other_user_then_raises_not_found() -> No
         manager.complete_survey(foreign.survey_id, USER_ID)
     assert repo.surveys[foreign.survey_id].status == SurveyStatus.DRAFT
     assert stub.calls == []
+
+
+def test_complete_survey_when_evaluation_provisional_then_returns_error_br06() -> None:
+    # Arrange
+    stub = StubCategorizationService(FinancialCategory.UNDER_EVALUATION)
+    manager, repo, _ = _make_manager(stub=stub)
+    draft = _answered_draft(repo, USER_ID)
+
+    # Act
+    result = manager.complete_survey(draft.survey_id, USER_ID)
+
+    # Assert (CT-09: la API responde 200 con evaluationStatus = ERROR)
+    assert result.assigned_category == FinancialCategory.UNDER_EVALUATION
+    assert result.evaluation_status == EvaluationStatus.ERROR
+    assert result.total_score is None
+    assert repo.surveys[draft.survey_id].status == SurveyStatus.COMPLETED
+
+
+def test_complete_survey_when_double_failure_then_propagates_and_stays_completed() -> (
+    None
+):
+    # Arrange
+    stub = StubCategorizationService(error=EvaluationPersistenceError("doble falla"))
+    manager, repo, _ = _make_manager(stub=stub)
+    draft = _answered_draft(repo, USER_ID)
+
+    # Act & Assert (CT-09: la API responde 503; la encuesta no se reabre)
+    with pytest.raises(EvaluationPersistenceError):
+        manager.complete_survey(draft.survey_id, USER_ID)
+    assert repo.surveys[draft.survey_id].status == SurveyStatus.COMPLETED
