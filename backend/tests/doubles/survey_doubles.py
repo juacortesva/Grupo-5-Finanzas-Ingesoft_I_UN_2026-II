@@ -16,7 +16,13 @@ from src.categorization.enums import EvaluationStatus, FinancialCategory
 from src.categorization.schemas import EvaluationResult, ScoredAnswerDTO
 from src.categorization.service import CategorizationService
 from src.survey.enums import SurveyStatus
-from src.survey.schemas import Answer, AnswerOption, Question, Survey
+from src.survey.schemas import (
+    Answer,
+    AnswerOption,
+    Question,
+    SaveAnswerRequest,
+    Survey,
+)
 from src.survey.service import SurveyManager
 
 OPTION_VALUES: tuple[Decimal, ...] = (Decimal("10.00"), Decimal("20.00"))
@@ -211,6 +217,11 @@ class StubSurveyManager(SurveyManager):
     def start_survey(self, user_id: UUID) -> Survey:
         self._register("start_survey")
         return self.draft.model_copy(update={"user_id": user_id})
+
+    def save_answer(
+        self, survey_id: UUID, user_id: UUID, answer: SaveAnswerRequest
+    ) -> None:
+        self._register("save_answer")
 
     def complete_survey(self, survey_id: UUID, user_id: UUID) -> EvaluationResult:
         self._register("complete_survey")
