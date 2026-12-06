@@ -29,25 +29,43 @@ function resolvePrimaryAction(survey: UseSurveyState): PrimaryAction {
 /** Botones Anterior y Siguiente / Confirmar y enviar de la encuesta. */
 export function SurveyNavigation({ survey }: SurveyNavigationProps) {
   const primaryAction = resolvePrimaryAction(survey);
+  const isLastQuestion = survey.currentIndex >= survey.sortedQuestions.length - 1;
+  const showPendingNotice = isLastQuestion && !survey.allRequiredAnswered && !survey.isSubmitting;
 
   return (
-    <div className="survey-navigation">
-      <button
-        type="button"
-        className="secondary-button"
-        disabled={survey.currentIndex === 0 || survey.isSubmitting}
-        onClick={survey.goToPreviousQuestion}
-      >
-        Anterior
-      </button>
-      <button
-        type="button"
-        className="primary-button"
-        disabled={primaryAction.disabled}
-        onClick={primaryAction.onClick}
-      >
-        {primaryAction.label}
-      </button>
-    </div>
+    <>
+      {showPendingNotice && (
+        <div className="pending-required-notice" role="status">
+          <span>
+            Te falta(n) {survey.pendingRequiredCount} pregunta(s) obligatoria(s) por responder.
+          </span>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={survey.goToFirstPendingQuestion}
+          >
+            Ir a pregunta pendiente
+          </button>
+        </div>
+      )}
+      <div className="survey-navigation">
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={survey.currentIndex === 0 || survey.isSubmitting}
+          onClick={survey.goToPreviousQuestion}
+        >
+          Anterior
+        </button>
+        <button
+          type="button"
+          className="primary-button"
+          disabled={primaryAction.disabled}
+          onClick={primaryAction.onClick}
+        >
+          {primaryAction.label}
+        </button>
+      </div>
+    </>
   );
 }
