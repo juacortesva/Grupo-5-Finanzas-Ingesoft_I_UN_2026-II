@@ -261,7 +261,7 @@ def test_repository_for_update_when_survey_completed_then_rejects_mutations(
     assert late_answer is False
 
 
-def test_start_survey_happy_path_contract_and_ordering(
+def test_start_survey_when_authenticated_then_returns_sorted_contract(
     client: TestClient,
 ) -> None:
     # Arrange & Act (CT-01 / SCRUM-12)
