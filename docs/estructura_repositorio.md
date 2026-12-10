@@ -11,7 +11,7 @@
 
 ## 1. Principio de Organización
 
-El repositorio se organiza como un **Monorepo** que agrupa la documentación de ingeniería (`docs/`), el servidor de aplicación (`backend/`) y la aplicación web cliente (`frontend/`). La base de datos PostgreSQL es externa (**`g1-team-5-db`**, provista por la cátedra) y se conecta mediante `DATABASE_URL` en `.env`, por lo que `docker-compose.yml` y los `Dockerfile` empaquetan únicamente **backend (FastAPI)** y **frontend (React/Vite)** para desarrollo reproducible y despliegue en la **VM del curso (`CentOS Stream 10`, directorio `/opt/projects-g1/team-5`)**.
+El repositorio se organiza como un **Monorepo** que agrupa la documentación de ingeniería (`docs/`), el servidor de aplicación (`backend/`) y la aplicación web cliente (`frontend/`). La base de datos PostgreSQL es externa (**`g1-team-5-db`**, provista por la cátedra) y se conecta mediante `DATABASE_URL` en `.env`, por lo que `docker-compose.yml` y los `Dockerfile` empaquetan **backend (FastAPI)** y **frontend (React/Vite)** para desarrollo reproducible y despliegue en la **VM del curso (`CentOS Stream 10`, directorio `/opt/projects-g1/team-5`)**, además de un servicio opcional `db` bajo `--profile local-db` para desarrollo y pruebas locales.
 
 Tanto en `backend/` como en `frontend/`, el código **no se agrupa en carpetas técnicas globales** (como un único directorio `models/` o `services/` para todo el sistema), sino que se divide primero por **Módulos de Dominio / Features** (por ejemplo, `survey/`, `categorization/`, `...`) y, dentro de cada módulo, se aplican las **capas arquitectónicas** definidas en `ADR-0001` (`docs/adr/adr-0001.md`: `router` $\rightarrow$ `service` $\rightarrow$ `repository` $\rightarrow$ `models`) y formalizadas en `ADR-0003`.
 
@@ -31,13 +31,14 @@ asesor-financiero/
 ├── README.md                        # Descripción general, ejecución local y despliegue en la VM
 ├── .env.example                     # Plantilla de variables de entorno (DATABASE_URL hacia g1-team-5-db)
 ├── .gitignore                       # Exclusiones de Git (.env, dependencias y artefactos de compilación)
-├── docker-compose.yml               # Orquestación exclusiva de backend y frontend (VM CentOS Stream 10: /opt/projects-g1/team-5)
+├── docker-compose.yml               # Orquestación de backend y frontend (VM CentOS Stream 10: /opt/projects-g1/team-5) + db opcional (--profile local-db)
 │
 ├── docs/                            # Documentación de Ingeniería de Software
 │   ├── code_style.md                # Estándares de código y convenciones
 │   ├── estructura_repositorio.md    # Este documento (arquitectura de carpetas)
 │   ├── project_status.md            # Estado del proyecto y bitácora
 │   ├── adr/                         # Architecture Decision Records (adr-0001.md a adr-0007.md)
+│   ├── api/                         # Especificación OpenAPI exportada desde FastAPI (openapi.json)
 │   ├── req/                         # Especificación de Requerimientos (REQ-01.md)
 │   ├── design/                      # Entregables de Diseño Arquitectónico y de Datos
 │   ├── contracts/                   # Contratos de interfaz por operación (CT-01 a CT-12)
@@ -73,9 +74,14 @@ asesor-financiero/
 │   │   │   └── ...
 │   │   └── ...                      # Futuros módulos de dominio
 │   │
-│   └── tests/                       # Suite de pruebas automatizadas por módulo de dominio (Pytest)
+│   └── tests/                       # Suite de pruebas automatizadas (Pytest)
 │       ├── conftest.py              # Fixtures de sesión (PostgreSQL real vía TEST_DATABASE_URL o fallback SQLite)
-│       ├── survey/                  # Pruebas de contratos HTTP, repositorios e invariantes de survey
+│       ├── db_safety.py             # Guardia de seguridad para asegurar que TEST_DATABASE_URL apunte a BD de pruebas
+│       ├── doubles/                 # Dobles de prueba (survey_doubles.py, categorization_doubles.py)
+│       ├── unit/                    # Pruebas unitarias transversales (test_db_safety.py)
+│       ├── integration/             # Pruebas de integración contra PostgreSQL real (repositorios, migraciones, restricciones y semilla)
+│       ├── e2e/                     # Pruebas de extremo a extremo y privacidad (test_survey_end_to_end.py)
+│       ├── survey/                  # Pruebas de contratos HTTP, lógica y resiliencia de survey
 │       │   └── ...
 │       └── categorization/          # Pruebas unitarias de ScoringEngine y resiliencia de CategorizationService
 │           └── ...
@@ -161,10 +167,11 @@ from src.<other_module>.service import SomeDomainService
 
 ## 5. Convención Inmutable de Subcarpetas en `docs/`
 
-Para mantener la trazabilidad sin enlaces rotos entre documentos, la carpeta `docs/` mantiene únicamente cinco subdirectorios de artefactos:
+Para mantener la trazabilidad sin enlaces rotos entre documentos, la carpeta `docs/` mantiene únicamente seis subdirectorios de artefactos:
 
 1. **`docs/req/`**: Especificaciones de requerimientos y casos de uso (no usar `docs/requirements/`).
 2. **`docs/adr/`**: Registros de decisiones de arquitectura (no usar `docs/decisions/`).
-3. **`docs/design/`**: Documentos de diseño arquitectónico, detallado, de interacción y de datos.
-4. **`docs/contracts/`**: Contratos de interfaz detallados por operación (`CT-01` a `CT-12`).
-5. **`docs/rfc/`**: Propuestas y borradores técnicos previos a una decisión formal.
+3. **`docs/api/`**: Esquema OpenAPI exportado desde FastAPI (`openapi.json`).
+4. **`docs/design/`**: Documentos de diseño arquitectónico, detallado, de interacción y de datos.
+5. **`docs/contracts/`**: Contratos de interfaz detallados por operación (`CT-01` a `CT-12`).
+6. **`docs/rfc/`**: Propuestas y borradores técnicos previos a una decisión formal.
