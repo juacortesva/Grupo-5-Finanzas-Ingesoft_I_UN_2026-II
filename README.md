@@ -5,6 +5,8 @@ Aplicación web de *onboarding* financiero (Ingeniería de Software I, UNAL 2026
 | | |
 |---|---|
 | **Stack** | React + Vite + TypeScript · Python + FastAPI · PostgreSQL (`ADR-0001`) |
+| **Requerimiento (`REQ-01`)** | [`docs/req/REQ-01.md`](docs/req/REQ-01.md) |
+| **Especificación OpenAPI** | [`docs/api/openapi.json`](docs/api/openapi.json) |
 | **Estado del proyecto** | [`docs/project_status.md`](docs/project_status.md) |
 | **Estructura del repositorio** | [`docs/estructura_repositorio.md`](docs/estructura_repositorio.md) |
 | **Estándares de código** | [`docs/code_style.md`](docs/code_style.md) |
@@ -169,4 +171,11 @@ Las pruebas de `backend/tests/integration/` corren contra **PostgreSQL** (el mis
    ```
 
 3. Desde `backend/`: `python -m pytest tests/integration -v`, o `python -m pytest` para toda la suite.
-4. Calidad: `ruff check src tests scripts alembic` y `mypy src tests/integration tests/db_safety.py`.
+4. Pruebas E2E del backend (desde `backend/`): `pytest tests/e2e -v` (requiere `TEST_DATABASE_URL` apuntando a una BD de pruebas).
+5. Calidad backend (desde `backend/`): `ruff check src tests scripts alembic` y `mypy src tests/integration tests/db_safety.py`.
+6. Pruebas y linting del frontend: `cd frontend && npm test` y `npm run lint`.
+
+## 7. Declaración de uso de IA
+
+- **Herramientas:** Google Gemini (revisión de arquitectura, contratos y preparación de sustentación) y Google Antigravity (`Hydrogen` / `Neon` / `Carbon` para inspección del repositorio, edición asistida y validación de pruebas/linters).
+- **Alcance:** apoyo en verificación de consistencia documental, redacción de casos de prueba (AAA) y refactorización bajo `docs/code_style.md`; todo el código y las pruebas fueron revisados y ejecutados por los integrantes del equipo.

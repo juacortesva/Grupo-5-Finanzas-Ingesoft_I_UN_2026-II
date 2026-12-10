@@ -5,8 +5,8 @@
 | **Equipo** | Grupo 5 (`@KevinVerjan`, `@Estebandido-exe`, `@josuarezvi`, `@juacortesva`) |
 | **Ubicación** | `docs/project_status.md` |
 | **Asignatura** | Ingeniería de Software I — Universidad Nacional de Colombia (UNAL) 2026-II |
-| **Última Actualización** | 2026-11-12 |
-| **Estado Global** | **Fase 0 — Walking Skeleton Completada** (Infraestructura VM, Frontend React y Backend FastAPI + Alembic + `pytest` en verde sobre `CT-01`..`CT-12` v1.2) |
+| **Última Actualización** | 2026-12-10 |
+| **Estado Global** | **Entrega 2 — Sistema Final Integrado (`REQ-01`)** (Fases 0 a 3 completadas: Backend FastAPI + Alembic + `pytest` unit/integration/e2e y Frontend React + `Vitest` consolidados sobre `CT-01`..`CT-12`) |
 | **Referencias** | `docs/code_style.md`, `docs/estructura_repositorio.md`, `docs/adr/adr-0001.md` a `adr-0007.md`, `docs/req/REQ-01.md`, `docs/design/01_Architectural_and_Detailed_Design.md`, `docs/design/02_Interaction_and_Data_Design.md`, `docs/contracts/` |
 
 ---
@@ -51,14 +51,14 @@ Aplicación web interactiva que permite a los usuarios descubrir y registrar su 
 ## 3. Estructura de Directorios (Realidad Actual vs. Arquitectura Objetivo)
 
 ### 3.1 Estado Actual en el Repositorio
-El repositorio contiene la documentación de ingeniería aprobada, la **infraestructura de despliegue** (PR #22), el **Walking Skeleton + base de encuesta en `frontend/`** (PR #26) y el **Walking Skeleton completo en `backend/`** con migraciones Alembic, semilla provisional de Fase 0 y suites `pytest` + `Vitest` en verde:
+El repositorio contiene la documentación de ingeniería aprobada, la **infraestructura de despliegue** (PR #22), el **Walking Skeleton + base de encuesta en `frontend/`** (PR #26), el **Walking Skeleton completo en `backend/`** y la **integración completa de las Fases 1 a 3 (`REQ-01`)** hasta el PR #45 (persistencia progresiva, reanudación de borrador, perfil financiero, resultado provisional `UNDER_EVALUATION`, UI completa y pruebas unitarias, de integración y E2E en verde):
 
 ```text
 Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
-├── README.md                                            # Ejecución local, semilla Fase 0 y despliegue en la VM
-├── .env.example                                         # Plantilla de DATABASE_URL, FRONTEND_PORT y VITE_USE_MOCK_API=false
+├── README.md                                            # Ejecución local, semilla Fase 0, pruebas, despliegue VM y uso de IA
+├── .env.example                                         # Plantilla de DATABASE_URL, FRONTEND_PORT, VITE_USE_MOCK_API y opciones backend
 ├── .gitignore
-├── docker-compose.yml                                   # Proyecto team-5: servicios backend y frontend
+├── docker-compose.yml                                   # Proyecto team-5: servicios backend y frontend (+ db opcional con --profile local-db)
 ├── backend/
 │   ├── Dockerfile                                       # Imagen Python 3.12 del backend
 │   ├── entrypoint.sh                                    # alembic upgrade head + uvicorn
@@ -78,8 +78,12 @@ Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
 │   │   └── categorization/ (service.py [incl. get_categorization_service], engine.py, repository.py, models.py, schemas.py, enums.py)
 │   └── tests/
 │       ├── conftest.py                                  # Soporta PostgreSQL real (TEST_DATABASE_URL) y fallback SQLite
+│       ├── db_safety.py                                 # Guardia de seguridad para nombres de BD de prueba
 │       ├── doubles/ (survey_doubles.py, categorization_doubles.py)  # Dobles de prueba (docs/contracts/dobles-de-prueba.md)
-│       ├── survey/ (test_survey_contracts.py, test_survey_manager_unit.py, test_survey_router_with_stub.py)
+│       ├── unit/ (test_db_safety.py)
+│       ├── integration/ (conftest.py, test_profile_repository.py, test_save_answer_repository.py, test_schema_constraints.py, test_schema_migration.py, test_seed_idempotency.py, test_survey_lifecycle_repository.py, test_survey_queries_repository.py)
+│       ├── e2e/ (test_survey_end_to_end.py)
+│       ├── survey/ (test_survey_contracts.py, test_survey_manager_unit.py, test_survey_provisional_result_http.py, test_survey_router_with_stub.py, test_survey_save_and_resume_http.py)
 │       └── categorization/ (test_scoring_engine.py, test_scoring_engine_validations.py, test_categorization_service.py, test_categorization_service_unit.py)
 ├── frontend/
 │   ├── Dockerfile                                       # Build con Node + nginx
@@ -110,13 +114,13 @@ Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
 │       │   └── httpClient.test.ts
 │       ├── features/
 │       │   ├── categorization/
-│       │   │   ├── components/CategorySummaryPanel.tsx
+│       │   │   ├── components/ (CategorySummaryPanel.tsx, EvaluationScoreBadge.tsx, FinancialDashboardPanel.tsx)
 │       │   │   └── types.ts
 │       │   └── survey/
 │       │       ├── api/ (surveyApi.ts, httpSurveyApi.ts, mockSurveyApi.ts, mockSurveyApi.test.ts)
-│       │       ├── components/ (QuestionCard.tsx, SurveyProgressBar.tsx, SurveyResultCard.tsx)
-│       │       ├── hooks/useSurvey.ts
-│       │       ├── pages/ (SurveyView.tsx, SurveyView.test.tsx)
+│       │       ├── components/ (AnswerOptionButton.tsx, QuestionCard.tsx, SurveyNavigation.tsx, SurveyProgressBar.tsx, SurveyQuestionStep.tsx, SurveyResultCard.tsx)
+│       │       ├── hooks/ (useAnswerSaver.ts, useSurvey.ts, useSurveyFeedback.ts, useSurveyLoader.ts, useSurveyNavigation.ts, useSurveySubmission.ts)
+│       │       ├── pages/ (ProvisionalEvaluation.test.tsx, SurveyView.tsx, SurveyView.test.tsx)
 │       │       └── types.ts
 │       └── shared/
 │           ├── components/ (ConnectivityBanner.tsx, ErrorAlert.tsx)
@@ -133,6 +137,8 @@ Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
     │   ├── adr-0005.md                                  # Tolerancia síncrona a fallos (UNDER_EVALUATION)
     │   ├── adr-0006.md                                  # Ocultamiento 404, auth server-side y logs sin PII
     │   └── adr-0007.md                                  # Aislamiento de adaptadores API (mock vs HTTP) y fetch nativo
+    ├── api/
+    │   └── openapi.json                                 # Esquema OpenAPI 3.1.0 exportado desde backend/src/main.py
     ├── contracts/
     │   ├── 01-http-start-survey.md                      # CT-01 a CT-12: contratos por operación HTTP/Service/Repo
     │   ├── ...
@@ -148,19 +154,21 @@ Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
 ```
 
 ### 3.2 Árbol Objetivo Completo del Monorepo (Integrando `docs/` Existente + Evolución de Dominio)
-Esta es la estructura completa del repositorio para las Fases 0 a 3, conservando intacta la carpeta `docs/`:
+Esta es la estructura completa del repositorio para las Fases 0 a 3, conservando la carpeta `docs/`:
 
 ```text
 Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
-├── README.md                                            # Descripción general, semilla y despliegue en la VM
+├── README.md                                            # Descripción general, semilla, pruebas y despliegue en la VM
 ├── .env.example                                         # Plantilla con DATABASE_URL hacia g1-team-5-db (sin credenciales reales)
-├── docker-compose.yml                                   # Orquestación exclusiva de backend y frontend (dev y VM CentOS Stream 10: /opt/projects-g1/team-5)
+├── docker-compose.yml                                   # Orquestación de backend y frontend (+ db opcional con --profile local-db)
 ├── docs/                                                # Documentación de Ingeniería
 │   ├── code_style.md                                    # Estándares Ruff, ESLint, Decimal, Logs
 │   ├── estructura_repositorio.md                        # Reglas de monorepo y capas
 │   ├── project_status.md                                # Estado actualizado del proyecto
 │   ├── adr/
 │   │   ├── adr-0001.md .. adr-0007.md
+│   ├── api/
+│   │   └── openapi.json                                 # Contrato OpenAPI exportado desde FastAPI
 │   ├── contracts/                                       # Contratos por operación (CT-01 a CT-12)
 │   │   └── 01-http-start-survey.md .. 12-repo-save-category.md
 │   ├── design/
@@ -198,6 +206,11 @@ Grupo-5-Finanzas-Ingesoft_I_UN_2026-II/
 │   │       └── enums.py                                 # FinancialCategory (...), EvaluationStatus (COMPLETED, ERROR)
 │   └── tests/
 │       ├── conftest.py                                  # Fixtures PostgreSQL real (TEST_DATABASE_URL) / fallback SQLite
+│       ├── db_safety.py                                 # Guardia de seguridad para BD de pruebas
+│       ├── doubles/                                     # Dobles de prueba (stubs y fakes)
+│       ├── unit/                                        # Pruebas unitarias transversales
+│       ├── integration/                                 # Pruebas de integración contra PostgreSQL real
+│       ├── e2e/                                         # Pruebas de extremo a extremo y privacidad
 │       ├── survey/                                      # Pruebas de contratos, bloqueo FOR UPDATE e índice parcial DRAFT
 │       └── categorization/                              # Pruebas de ScoringEngine (BR-05) y CategorizationService (BR-06)
 └── frontend/                                            # Aplicación Web Cliente React + Vite + TS
@@ -327,7 +340,7 @@ $$\text{router} \longrightarrow \text{service} \longrightarrow \begin{cases} \te
 
 ---
 
-### [ ] Fase 1: Vertical Slice 1 — Camino Feliz (`REQ-01` Escenario 1 + `BR-01`, `BR-03`, `BR-04`, `BR-05`)
+### [x] Fase 1: Vertical Slice 1 — Camino Feliz (`REQ-01` Escenario 1 + `BR-01`, `BR-03`, `BR-04`, `BR-05`)
 - [x] Semilla/carga de catálogo de hasta 10 preguntas parametrizadas (`question`, `question_option`) con pesos `Decimal` (`BR-01`).
 - [x] Implementación de `ScoringEngine.calculate_score` y `ScoringEngine.determine_category` (aplicando `BR-05` en umbrales exactos).
 - [x] Implementación de `SurveyManager.start_survey` y `SurveyManager.complete_survey` transicionando a `COMPLETED` (`BR-03`), construyendo `list[ScoredAnswerDTO]` e invocando `CategorizationService.evaluate_profile`.
@@ -337,7 +350,7 @@ $$\text{router} \longrightarrow \text{service} \longrightarrow \begin{cases} \te
 
 ---
 
-### [ ] Fase 2: Vertical Slice 2 — Resiliencia y Categoría Provisional (`REQ-01` Escenario 3 + `BR-06`)
+### [x] Fase 2: Vertical Slice 2 — Resiliencia y Categoría Provisional (`REQ-01` Escenario 3 + `BR-06`)
 - [x] Implementación del bloque `try/except` en `CategorizationService.evaluate_profile` con logging seguro (`log_error`, sin PII, respuestas ni puntajes).
 - [x] Guardado de contingencia en `financial_profile` con `assigned_category = 'UNDER_EVALUATION'`, `evaluation_status = 'ERROR'` y `total_score = None` (`BR-06`), propagando `EvaluationPersistenceError` ante fallo doble.
 - [x] Adaptación de la vista de resultados en React para mostrar aviso de falla temporal con categoría provisional "En Evaluación" y acceso habilitado al panel principal (sin pantalla de error 500).
@@ -345,11 +358,16 @@ $$\text{router} \longrightarrow \text{service} \longrightarrow \begin{cases} \te
 
 ---
 
-### [ ] Fase 3: Vertical Slice 3 — Abandono y Reanudación de Borrador (`REQ-01` Escenario 2 + `BR-02`, `BR-03`)
+### [x] Fase 3: Vertical Slice 3 — Abandono y Reanudación de Borrador (`REQ-01` Escenario 2 + `BR-02`, `BR-03`)
 - [x] Implementación de `SurveyManager.save_answer` para guardado progresivo unitario, garantizando que una encuesta `COMPLETED` rechace modificaciones (`InvalidStateError`, `BR-03`) bajo bloqueo pesimista (`ADR-0004`).
 - [x] Implementación de `SurveyRepository.find_draft_by_user_id` y `SurveyManager.resume_survey` (`BR-02`), delegando a la `Web App` el cálculo de la primera `question` obligatoria sin respuesta en `answer`.
 - [x] Integración en React para guardado progresivo de respuestas y detección automática de borrador al reingresar, ubicando al usuario en la primera pregunta obligatoria pendiente.
 - [x] Pruebas de integración verificando guardado progresivo, reanudación exacta e inmutabilidad de encuestas cerradas.
+
+---
+
+### [x] Consolidación Final — Entrega 2 (`2026-12-10`)
+- [x] **Bitácora `2026-12-10` (Consolidación Entrega 2 — PRs `#36`, `#38`–`#45`):** Integración completa en `main` de la persistencia progresiva de respuestas (`PR #42`), ciclo de vida del catálogo/encuesta (`PR #43`), persistencia de perfil financiero (`PR #44`), consulta de borrador con aislamiento por propietario (`PR #41`), verificación de conexión, migración y restricciones en PostgreSQL (`PR #40`), exposición y presentación de resultado provisional `UNDER_EVALUATION` y manejo `503` (`PR #36`, `PR #39`), guardado y reanudación en interfaz React (`PR #38`), y verificación E2E y de privacidad (`PR #45`). Exportación del contrato OpenAPI en `docs/api/openapi.json` y sincronización documental final (`README.md`, `.env.example`, `docs/estructura_repositorio.md`, `docs/project_status.md`).
 
 ---
 

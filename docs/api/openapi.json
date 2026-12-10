@@ -1,0 +1,609 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Asesor Financiero Personal — API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/surveys": {
+      "post": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Start Survey",
+        "description": "Inicia o recupera el único borrador DRAFT del cliente (CT-01).",
+        "operationId": "start_survey_api_surveys_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-user-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyDraftResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/surveys/{survey_id}/answers": {
+      "put": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Save Answer",
+        "description": "Registra o actualiza una respuesta en el borrador DRAFT (CT-06).",
+        "operationId": "save_answer_api_surveys__survey_id__answers_put",
+        "parameters": [
+          {
+            "name": "survey_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Survey Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-user-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/surveys/{survey_id}/complete": {
+      "post": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Complete Survey",
+        "description": "Cierra la encuesta DRAFT y evalúa el perfil financiero (CT-09).",
+        "operationId": "complete_survey_api_surveys__survey_id__complete_post",
+        "parameters": [
+          {
+            "name": "survey_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Survey Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-user-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health Check",
+        "description": "Verifica conectividad con la base de datos PostgreSQL.",
+        "operationId": "health_check_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Check Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnswerDTO": {
+        "properties": {
+          "questionId": {
+            "type": "integer",
+            "title": "Questionid"
+          },
+          "selectedOption": {
+            "type": "integer",
+            "title": "Selectedoption"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questionId",
+          "selectedOption"
+        ],
+        "title": "AnswerDTO",
+        "description": "DTO HTTP de respuesta registrada (oculta option_value, CT-01)."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
+        "description": "Formato estándar del cuerpo de error HTTP según FastAPI."
+      },
+      "EvaluationResult": {
+        "properties": {
+          "surveyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Surveyid"
+          },
+          "assignedCategory": {
+            "$ref": "#/components/schemas/FinancialCategory"
+          },
+          "evaluationStatus": {
+            "$ref": "#/components/schemas/EvaluationStatus"
+          },
+          "totalScore": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalscore"
+          }
+        },
+        "type": "object",
+        "required": [
+          "surveyId",
+          "assignedCategory",
+          "evaluationStatus",
+          "totalScore"
+        ],
+        "title": "EvaluationResult",
+        "description": "Resultado devuelto por evaluate_profile (CT-10) y expuesto en CT-09."
+      },
+      "EvaluationStatus": {
+        "type": "string",
+        "enum": [
+          "COMPLETED",
+          "ERROR"
+        ],
+        "title": "EvaluationStatus",
+        "description": "Estados posibles del resultado de evaluación de perfil."
+      },
+      "FinancialCategory": {
+        "type": "string",
+        "enum": [
+          "CONSERVATIVE",
+          "MODERATE",
+          "AGGRESSIVE",
+          "UNDER_EVALUATION"
+        ],
+        "title": "FinancialCategory",
+        "description": "Categorías financieras iniciales asignadas al cliente (BR-04, BR-06)."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "QuestionDTO": {
+        "properties": {
+          "questionId": {
+            "type": "integer",
+            "title": "Questionid"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "title": "Displayorder"
+          },
+          "isRequired": {
+            "type": "boolean",
+            "title": "Isrequired"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOptionDTO"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questionId",
+          "text",
+          "displayOrder",
+          "isRequired",
+          "options"
+        ],
+        "title": "QuestionDTO",
+        "description": "DTO HTTP de pregunta (oculta weight, CT-01)."
+      },
+      "QuestionOptionDTO": {
+        "properties": {
+          "selectedOption": {
+            "type": "integer",
+            "title": "Selectedoption"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "selectedOption",
+          "label"
+        ],
+        "title": "QuestionOptionDTO",
+        "description": "DTO HTTP de opción de respuesta (oculta value, CT-01)."
+      },
+      "SaveAnswerRequest": {
+        "properties": {
+          "questionId": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Questionid"
+          },
+          "selectedOption": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Selectedoption"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "questionId",
+          "selectedOption"
+        ],
+        "title": "SaveAnswerRequest",
+        "description": "Cuerpo HTTP de PUT /api/surveys/{surveyId}/answers (CT-06)."
+      },
+      "SurveyDraftResponse": {
+        "properties": {
+          "surveyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Surveyid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SurveyStatus"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startedat"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionDTO"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerDTO"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "surveyId",
+          "status",
+          "startedAt",
+          "questions",
+          "answers"
+        ],
+        "title": "SurveyDraftResponse",
+        "description": "Respuesta HTTP de startSurvey (CT-01)."
+      },
+      "SurveyStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "COMPLETED"
+        ],
+        "title": "SurveyStatus",
+        "description": "Estados del ciclo de vida de la encuesta (BR-02, BR-03)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
