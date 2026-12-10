@@ -1,6 +1,6 @@
-import { formatDecimalScore } from "../../../shared/utils/formatters";
-import { EvaluationResultResponse, EvaluationStatus, FinancialCategory } from "../../survey/types";
-import { CATEGORY_PRESENTATIONS } from "../types";
+import { EvaluationResultResponse } from "../../survey/types";
+import { CATEGORY_PRESENTATIONS, isProvisionalEvaluation } from "../types";
+import { EvaluationScoreBadge } from "./EvaluationScoreBadge";
 
 interface FinancialDashboardPanelProps {
   result: EvaluationResultResponse;
@@ -10,11 +10,11 @@ interface FinancialDashboardPanelProps {
 function DashboardProvisionalNotice() {
   return (
     <div className="provisional-status-box" role="status">
-      <p className="provisional-status-title">Estado provisional preventivo</p>
+      <p className="provisional-status-title">Estado provisional por falla temporal</p>
       <p className="provisional-status-text">
-        Los lineamientos mostrados son preventivos mientras se completa la evaluación definitiva. Si
-        deseas realizar una nueva evaluación completa, usa el botón &quot;Volver a evaluar
-        perfil&quot;.
+        Tu encuesta quedó guardada con categoría provisional debido a una falla temporal en la
+        evaluación. Cuando desees obtener tu categoría definitiva, usa el botón &quot;Volver a
+        evaluar perfil&quot;.
       </p>
     </div>
   );
@@ -23,9 +23,7 @@ function DashboardProvisionalNotice() {
 /** Panel principal con el resumen del perfil financiero asignado y su plan inicial. */
 export function FinancialDashboardPanel({ result, onReevaluate }: FinancialDashboardPanelProps) {
   const presentation = CATEGORY_PRESENTATIONS[result.assignedCategory];
-  const isProvisional =
-    result.evaluationStatus === EvaluationStatus.ERROR ||
-    result.assignedCategory === FinancialCategory.UNDER_EVALUATION;
+  const isProvisional = isProvisionalEvaluation(result);
 
   return (
     <section className="dashboard-panel" aria-live="polite">
@@ -41,13 +39,7 @@ export function FinancialDashboardPanel({ result, onReevaluate }: FinancialDashb
       {isProvisional ? (
         <DashboardProvisionalNotice />
       ) : (
-        result.totalScore !== null && (
-          <div className="result-meta">
-            <span className="score-pill">
-              Puntaje ponderado: <strong>{formatDecimalScore(result.totalScore)}</strong>
-            </span>
-          </div>
-        )
+        <EvaluationScoreBadge totalScore={result.totalScore} />
       )}
 
       <div className="dashboard-plan-section">

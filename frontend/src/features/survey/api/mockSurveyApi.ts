@@ -188,11 +188,12 @@ export const mockSurveyApi: SurveyApiPort = {
     if (missingRequired) {
       throw new ApiError(422, "Faltan respuestas obligatorias por completar.");
     }
+
+    store.status = SurveyStatus.COMPLETED;
+
     if (store.simulateDoublePersistenceError) {
       throw new ApiError(503, "No fue posible completar la evaluación");
     }
-
-    store.status = SurveyStatus.COMPLETED;
 
     if (store.simulateEvaluationError) {
       return {

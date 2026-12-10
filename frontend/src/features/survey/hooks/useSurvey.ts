@@ -17,6 +17,7 @@ export interface UseSurveyState {
   isLoading: boolean;
   isSavingAnswer: boolean;
   isSubmitting: boolean;
+  isSubmissionBlocked: boolean;
   saveSyncState: SaveSyncState;
   errorMessage: string | null;
   result: EvaluationResultResponse | null;
@@ -83,6 +84,7 @@ export function useSurvey(api: SurveyApiPort = surveyApi): UseSurveyState {
     errorMessage: feedback.errorMessage,
     saveSyncState: feedback.saveSyncState,
     isSubmitting: submission.isSubmitting,
+    isSubmissionBlocked: submission.isSubmissionBlocked,
     result: submission.result,
     submitSurvey: submission.submitSurvey,
     allRequiredAnswered,

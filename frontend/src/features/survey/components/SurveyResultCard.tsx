@@ -1,5 +1,6 @@
 import { CategorySummaryPanel } from "../../categorization/components/CategorySummaryPanel";
-import { EvaluationResultResponse, EvaluationStatus, FinancialCategory } from "../types";
+import { isProvisionalEvaluation } from "../../categorization/types";
+import { EvaluationResultResponse } from "../types";
 
 interface SurveyResultCardProps {
   result: EvaluationResultResponse;
@@ -8,9 +9,7 @@ interface SurveyResultCardProps {
 }
 
 export function SurveyResultCard({ result, onContinue, onRestart }: SurveyResultCardProps) {
-  const isProvisional =
-    result.evaluationStatus === EvaluationStatus.ERROR ||
-    result.assignedCategory === FinancialCategory.UNDER_EVALUATION;
+  const isProvisional = isProvisionalEvaluation(result);
 
   return (
     <section className="result-card" aria-live="polite">

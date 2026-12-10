@@ -1,10 +1,18 @@
-import { FinancialCategory } from "../survey/types";
+import { EvaluationResultResponse, EvaluationStatus, FinancialCategory } from "../survey/types";
 
 export interface CategoryPresentation {
   title: string;
   description: string;
   badgeTone: "conservative" | "moderate" | "aggressive" | "provisional";
   planHighlights: string[];
+}
+
+/** Indica si el resultado de evaluación corresponde al estado provisional (BR-06). */
+export function isProvisionalEvaluation(result: EvaluationResultResponse): boolean {
+  return (
+    result.evaluationStatus === EvaluationStatus.ERROR ||
+    result.assignedCategory === FinancialCategory.UNDER_EVALUATION
+  );
 }
 
 export const CATEGORY_PRESENTATIONS: Readonly<Record<FinancialCategory, CategoryPresentation>> = {
@@ -39,16 +47,15 @@ export const CATEGORY_PRESENTATIONS: Readonly<Record<FinancialCategory, Category
     ],
   },
   [FinancialCategory.UNDER_EVALUATION]: {
-    title: "Evaluación provisional en curso",
+    title: "En evaluación (Provisional)",
     description:
-      "Tus respuestas quedaron guardadas de forma segura y la encuesta fue cerrada. El cálculo " +
-      "definitivo de tu perfil está pendiente de procesamiento; mientras tanto aplicamos " +
-      "lineamientos conservadores de resguardo.",
+      "Tu encuesta se guardó, pero ocurrió una falla temporal al evaluarla. Tienes una " +
+      "categoría provisional y puedes continuar.",
     badgeTone: "provisional",
     planHighlights: [
-      "Tus respuestas permanecen registradas de forma definitiva; no necesitas repetir el proceso.",
-      "Prioriza liquidez en instrumentos de bajo riesgo mientras se emite tu perfil definitivo.",
-      "Evita comprometer capital en activos volátiles hasta confirmar tu categoría final.",
+      "Tus respuestas quedaron guardadas de forma segura y la encuesta fue cerrada.",
+      "Se asignó la categoría provisional (UNDER_EVALUATION) para continuar sin bloqueos.",
+      "Cuando desees obtener tu categoría definitiva, puedes realizar una nueva evaluación.",
     ],
   },
 };
