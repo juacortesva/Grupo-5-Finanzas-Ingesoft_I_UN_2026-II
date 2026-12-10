@@ -16,6 +16,7 @@ from src.survey.enums import SurveyStatus
 from src.survey.models import AnswerModel, QuestionModel, SurveyModel
 from src.survey.repository import SqlAlchemySurveyRepository
 from src.survey.schemas import Survey
+from tests.seed_helpers import SEEDED_QUESTION_IDS
 
 pytestmark = pytest.mark.integration
 
@@ -162,7 +163,10 @@ def test_list_active_questions_when_catalog_is_ordered_then_sorts_options(
     questions = repository.list_active_questions()
 
     # Assert: preguntas y opciones respetan sus órdenes y usan Decimal.
-    assert [question.display_order for question in questions] == [1, 2]
+    assert [question.display_order for question in questions] == list(
+        range(1, len(SEEDED_QUESTION_IDS) + 1)
+    )
+    assert [question.question_id for question in questions][:2] == [2, 1]
     assert all(
         [option.option_number for option in question.options] == [1, 2, 3]
         for question in questions
@@ -195,7 +199,9 @@ def test_list_active_questions_when_question_is_inactive_then_excludes_it(
         select(QuestionModel.question_id).where(QuestionModel.is_active.is_(True))
     ).all()
     assert [question.question_id for question in active_questions] == stored_active_ids
-    assert [question.question_id for question in active_questions] == [1]
+    assert [question.question_id for question in active_questions] == [
+        qid for qid in SEEDED_QUESTION_IDS if qid != 2
+    ]
 
 
 def test_save_when_new_draft_then_persists_without_answers(
