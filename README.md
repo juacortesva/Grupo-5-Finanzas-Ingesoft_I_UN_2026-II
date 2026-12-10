@@ -156,3 +156,17 @@ docker compose --profile local-db up -d db
 ```
 
 y usa en el `.env` la línea `DATABASE_URL` comentada de desarrollo local (puerto `5433`).
+
+### Pruebas de integración de persistencia
+
+Las pruebas de `backend/tests/integration/` corren contra **PostgreSQL** (el mismo motor del proyecto) y construyen el esquema con la migración real de Alembic. Sin `TEST_DATABASE_URL` se omiten.
+
+1. Ten un PostgreSQL de pruebas **separado de `g1-team-5-db`**: el perfil `local-db` de Docker (puerto `5433`) o uno instalado en tu equipo (por ejemplo, en WSL: `sudo apt install postgresql`, `CREATE ROLE app LOGIN PASSWORD 'app'; CREATE DATABASE asesor_test OWNER app;`).
+2. Exporta la URL. **El nombre de la base debe contener `test` o `local`**; si no, las pruebas se niegan a correr porque borran todas las tablas:
+
+   ```bash
+   export TEST_DATABASE_URL="postgresql+psycopg://app:app@127.0.0.1:5432/asesor_test"
+   ```
+
+3. Desde `backend/`: `python -m pytest tests/integration -v`, o `python -m pytest` para toda la suite.
+4. Calidad: `ruff check src tests scripts alembic` y `mypy src tests/integration tests/db_safety.py`.

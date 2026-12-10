@@ -28,12 +28,15 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 from scripts.seed_phase0 import seed_database  # noqa: E402
 from src.core.database import Base, get_db  # noqa: E402
 from src.main import app  # noqa: E402
+from tests.db_safety import assert_safe_test_database  # noqa: E402
 
 
 def _build_test_engine() -> Engine:
     """Construye el motor SQLAlchemy usando TEST_DATABASE_URL o fallback SQLite."""
     test_db_url = os.environ.get("TEST_DATABASE_URL", "").strip()
     if test_db_url:
+        # El fixture borra todas las tablas: nunca sobre g1-team-5-db (SCRUM-24).
+        assert_safe_test_database(test_db_url)
         return create_engine(test_db_url, pool_pre_ping=True)
 
     engine = create_engine(
