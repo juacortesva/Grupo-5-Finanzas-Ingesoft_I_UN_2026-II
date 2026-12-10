@@ -58,4 +58,30 @@ describe("formatters", () => {
     // Assert
     expect(nextIndex).toBe(1);
   });
+
+  it("test_find_next_pending_when_optional_unanswered_then_skips_to_first_required_pending", () => {
+    // Arrange
+    const questions: QuestionDto[] = [
+      {
+        questionId: 1,
+        text: "Pregunta opcional",
+        displayOrder: 1,
+        isRequired: false,
+        options: [{ selectedOption: 1, label: "Opción 1" }],
+      },
+      {
+        questionId: 2,
+        text: "Pregunta obligatoria",
+        displayOrder: 2,
+        isRequired: true,
+        options: [{ selectedOption: 1, label: "Opción 1" }],
+      },
+    ];
+
+    // Act
+    const nextIndex = findNextPendingQuestionIndex(questions, []);
+
+    // Assert
+    expect(nextIndex).toBe(1);
+  });
 });

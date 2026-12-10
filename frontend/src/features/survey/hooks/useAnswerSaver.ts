@@ -31,7 +31,7 @@ export function useAnswerSaver(
   const [isSavingAnswer, setIsSavingAnswer] = useState(false);
   const { draft, selectedOptionByQuestion } = loader.view;
   const { setSelectedMap } = loader;
-  const { clearError, setSaveFeedback, showError } = feedback;
+  const { clearError, setSaveSyncState, showError } = feedback;
 
   const selectOption = useCallback(
     async (questionId: number, selectedOption: number) => {
@@ -42,19 +42,19 @@ export function useAnswerSaver(
       setSelectedMap((prev) => ({ ...prev, [questionId]: selectedOption }));
       setIsSavingAnswer(true);
       clearError();
-      setSaveFeedback("Guardando respuesta...");
+      setSaveSyncState("saving");
       try {
         await api.saveAnswer(draft.surveyId, { questionId, selectedOption });
-        setSaveFeedback("Respuesta guardada en tu borrador.");
+        setSaveSyncState("saved");
       } catch (error: unknown) {
         setSelectedMap((prev) => restoreOption(prev, questionId, previousOption));
-        setSaveFeedback(null);
+        setSaveSyncState("error");
         showError(error);
       } finally {
         setIsSavingAnswer(false);
       }
     },
-    [api, draft, selectedOptionByQuestion, setSelectedMap, clearError, setSaveFeedback, showError],
+    [api, draft, selectedOptionByQuestion, setSelectedMap, clearError, setSaveSyncState, showError],
   );
 
   return { isSavingAnswer, selectOption };
