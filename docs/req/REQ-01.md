@@ -36,7 +36,7 @@
 
 **Business Rule(s) (Dominio)**
 
-> **BR-01 — Acotación del cuestionario:** La encuesta activa consta de un máximo de 10 preguntas parametrizadas, con peso no negativo asignado a cada pregunta.  
+> **BR-01 — Acotación del cuestionario:** La encuesta activa consta de 10 preguntas parametrizadas (límite máximo admitido por el sistema), con peso no negativo asignado a cada pregunta.  
 > **BR-02 — Unicidad de borrador (`DRAFT`):** Un cliente puede mantener a lo sumo una encuesta en estado `DRAFT` a la vez; si interrumpe la sesión y reingresa, retoma ese mismo borrador conservando las respuestas guardadas.  
 > **BR-03 — Completitud e inmutabilidad al cierre (`COMPLETED`):** Una encuesta solo puede confirmarse y pasar a estado `COMPLETED` cuando todas las preguntas obligatorias tienen una respuesta válida. Una vez en `COMPLETED`, es inmutable: no puede volver a `DRAFT` ni aceptar nuevas respuestas o modificaciones.  
 > **BR-04 — Categoría única vigente por cliente:** Todo cliente que completa la encuesta obtiene exactamente una categoría financiera inicial vigente (`CONSERVATIVE`, `MODERATE`, `AGGRESSIVE` o provisional `UNDER_EVALUATION`), vinculada a la encuesta que la originó.  

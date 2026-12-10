@@ -24,39 +24,100 @@ from src.core.database import SessionLocal  # noqa: E402
 from src.core.models import ClientModel  # noqa: E402
 from src.survey.models import QuestionModel, QuestionOptionModel  # noqa: E402
 
-# Catálogo ficticio/provisional de Fase 0 calibrado para umbrales 50.00 / 80.00:
-# - Opción 1 + Opción 1 -> 15.00 + 15.00 = 30.00 (CONSERVATIVE)
-# - Opción 1 + Opción 2 -> 15.00 + 35.00 = 50.00 (CONSERVATIVE, borde BR-05)
-# - Opción 2 + Opción 2 -> 30.00 + 35.00 = 65.00 (MODERATE)
-# - Opción 2 + Opción 3 -> 30.00 + 50.00 = 80.00 (MODERATE, borde BR-05)
-# - Opción 3 + Opción 3 -> 45.00 + 50.00 = 95.00 (AGGRESSIVE)
+# Catálogo ficticio/provisional de Fase 0 con las 10 preguntas de BR-01,
+# calibrado para umbrales 50.00 / 80.00. Cada pregunta pesa 0.20 y alterna dos
+# escalas de opciones: impares (A) 15/30/45 y pares (B) 15/35/50, de modo que
+# el puntaje total conserva el rango de la calibración original de 2 preguntas:
+# - Todas opción 1                 -> 0.20 x (5x15 + 5x15) = 30.00 (CONSERVATIVE)
+# - A opción 1 + B opción 2        -> 0.20 x (5x15 + 5x35) = 50.00 (CONSERVATIVE,
+#   borde BR-05)
+# - Todas opción 2                 -> 0.20 x (5x30 + 5x35) = 65.00 (MODERATE)
+# - A opción 2 + B opción 3        -> 0.20 x (5x30 + 5x50) = 80.00 (MODERATE,
+#   borde BR-05)
+# - Todas opción 3                 -> 0.20 x (5x45 + 5x50) = 95.00 (AGGRESSIVE)
+# El contenido de las preguntas no pretende ser un instrumento validado de perfil
+# de riesgo; solo cubre la cantidad de preguntas que exige BR-01.
+_QUESTION_WEIGHT = Decimal("0.20")
+_SCALE_A = (Decimal("15.00"), Decimal("30.00"), Decimal("45.00"))
+_SCALE_B = (Decimal("15.00"), Decimal("35.00"), Decimal("50.00"))
+
+_QUESTION_TEXTS: list[tuple[str, tuple[str, str, str]]] = [
+    (
+        "¿Qué porcentaje de tus ingresos mensuales ahorras actualmente?",
+        ("Menos del 10%", "Entre 10% y 25%", "Más del 25%"),
+    ),
+    (
+        "¿Cómo reaccionarías ante una caída del 15% en tus inversiones?",
+        (
+            "Vendería todo de inmediato",
+            "Esperaría a que se recupere",
+            "Invertiría más aprovechando el precio",
+        ),
+    ),
+    (
+        "¿Cuántos meses de gastos cubre tu fondo de emergencia?",
+        ("Menos de 1 mes", "Entre 1 y 6 meses", "Más de 6 meses"),
+    ),
+    (
+        "¿En cuánto tiempo planeas usar el dinero que inviertas?",
+        ("Menos de 1 año", "Entre 1 y 5 años", "Más de 5 años"),
+    ),
+    (
+        "¿Qué proporción de tus ingresos destinas al pago de deudas?",
+        ("Más del 40%", "Entre 15% y 40%", "Menos del 15%"),
+    ),
+    (
+        "¿Cuál es tu principal objetivo al invertir?",
+        (
+            "Proteger mi capital",
+            "Crecer de forma equilibrada",
+            "Maximizar la rentabilidad",
+        ),
+    ),
+    (
+        "¿Qué tan estables son tus ingresos mensuales?",
+        ("Muy variables", "Algo variables", "Muy estables"),
+    ),
+    (
+        "¿Qué experiencia tienes con productos de inversión?",
+        (
+            "Ninguna",
+            "He usado CDT o fondos",
+            "He invertido en acciones u otros activos de riesgo",
+        ),
+    ),
+    (
+        "¿Cuántas personas dependen económicamente de ti?",
+        ("Tres o más", "Una o dos", "Ninguna"),
+    ),
+    (
+        "¿Qué pérdida temporal máxima tolerarías en un año?",
+        ("Ninguna", "Hasta un 10%", "Más de un 10%"),
+    ),
+]
+
 PROVISIONAL_QUESTIONS_CATALOG: list[
     tuple[int, str, Decimal, int, bool, list[tuple[int, str, Decimal]]]
 ] = [
     (
-        1,
-        "¿Qué porcentaje de tus ingresos mensuales ahorras actualmente?",
-        Decimal("1.00"),
-        1,
+        position,
+        text_q,
+        _QUESTION_WEIGHT,
+        position,
         True,
         [
-            (1, "Menos del 10%", Decimal("15.00")),
-            (2, "Entre 10% y 25%", Decimal("30.00")),
-            (3, "Más del 25%", Decimal("45.00")),
+            (opt_num, opt_text, opt_val)
+            for opt_num, (opt_text, opt_val) in enumerate(
+                zip(
+                    option_texts,
+                    _SCALE_A if position % 2 == 1 else _SCALE_B,
+                    strict=True,
+                ),
+                start=1,
+            )
         ],
-    ),
-    (
-        2,
-        "¿Cómo reaccionarías ante una caída del 15% en tus inversiones?",
-        Decimal("1.00"),
-        2,
-        True,
-        [
-            (1, "Vendería todo de inmediato", Decimal("15.00")),
-            (2, "Esperaría a que se recupere", Decimal("35.00")),
-            (3, "Invertiría más aprovechando el precio", Decimal("50.00")),
-        ],
-    ),
+    )
+    for position, (text_q, option_texts) in enumerate(_QUESTION_TEXTS, start=1)
 ]
 
 

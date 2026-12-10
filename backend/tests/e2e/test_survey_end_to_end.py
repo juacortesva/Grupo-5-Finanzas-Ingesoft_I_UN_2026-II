@@ -23,6 +23,7 @@ from src.categorization.engine import ScoringEngine
 from src.categorization.models import FinancialProfileModel
 from src.core.config import settings
 from src.survey.models import AnswerModel, SurveyModel
+from tests.seed_helpers import SEEDED_QUESTION_IDS, answer_all_questions
 
 AUTH_USER_1 = {"Authorization": "Bearer dev-user-1"}
 AUTH_USER_2 = {"Authorization": "Bearer dev-user-2"}
@@ -50,7 +51,7 @@ def test_e2e_full_survey_lifecycle_resume_overwrite_and_restart(
     survey_id = start_body["surveyId"]
     assert start_body["status"] == "DRAFT"
     assert start_body["answers"] == []
-    assert [q["displayOrder"] for q in start_body["questions"]] == [1, 2]
+    assert [q["displayOrder"] for q in start_body["questions"]] == list(range(1, 11))
 
     # 2. Guardado progresivo inicial de la pregunta 1 (opción 1 -> 15.00)
     save_q1_first = client.put(
@@ -70,21 +71,11 @@ def test_e2e_full_survey_lifecycle_resume_overwrite_and_restart(
     assert resumed_body["status"] == "DRAFT"
     assert resumed_body["answers"] == [{"questionId": 1, "selectedOption": 1}]
 
-    # 4. Actualiza pregunta 1 (45.00) y responde pregunta 2 (50.00)
-    save_q1_updated = client.put(
-        f"/api/surveys/{survey_id}/answers",
-        headers=AUTH_USER_1,
-        json={"questionId": 1, "selectedOption": 3},
-    )
-    save_q2 = client.put(
-        f"/api/surveys/{survey_id}/answers",
-        headers=AUTH_USER_1,
-        json={"questionId": 2, "selectedOption": 3},
-    )
-    assert save_q1_updated.status_code == 204
-    assert save_q2.status_code == 204
+    # 4. Actualiza pregunta 1 (opción 3) y responde el resto con la opción 3
+    answer_all_questions(client, survey_id, AUTH_USER_1, selected_option=3)
 
-    # 5. Cierre y evaluación definitiva (45.00 + 50.00 = 95.00 -> AGGRESSIVE)
+    # 5. Cierre y evaluación definitiva
+    #    (0.20 x (5 x 45.00 + 5 x 50.00) = 95.00 -> AGGRESSIVE)
     completed = client.post(f"/api/surveys/{survey_id}/complete", headers=AUTH_USER_1)
     assert completed.status_code == 200
     result_body = completed.json()
@@ -206,22 +197,7 @@ def test_e2e_when_engine_fails_then_preserves_answers_and_returns_provisional(
 ) -> None:
     # Arrange: completar respuestas válidas y simular fallo del motor de evaluación
     survey_id = client.post("/api/surveys", headers=AUTH_USER_1).json()["surveyId"]
-    assert (
-        client.put(
-            f"/api/surveys/{survey_id}/answers",
-            headers=AUTH_USER_1,
-            json={"questionId": 1, "selectedOption": 2},
-        ).status_code
-        == 204
-    )
-    assert (
-        client.put(
-            f"/api/surveys/{survey_id}/answers",
-            headers=AUTH_USER_1,
-            json={"questionId": 2, "selectedOption": 2},
-        ).status_code
-        == 204
-    )
+    answer_all_questions(client, survey_id, AUTH_USER_1, selected_option=2)
 
     def _boom_calculate_score(
         self: ScoringEngine, answers: list[Decimal]
@@ -256,7 +232,7 @@ def test_e2e_when_engine_fails_then_preserves_answers_and_returns_provisional(
     ).scalar_one()
 
     assert db_survey.status == "COMPLETED"
-    assert len(db_answers) == 2
+    assert len(db_answers) == len(SEEDED_QUESTION_IDS)
     assert db_profile.assigned_category == "UNDER_EVALUATION"
     assert db_profile.evaluation_status == "ERROR"
     assert db_profile.total_score is None

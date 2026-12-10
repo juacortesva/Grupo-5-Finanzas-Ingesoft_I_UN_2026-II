@@ -14,6 +14,7 @@ from src.survey.enums import SurveyStatus
 from src.survey.models import AnswerModel, QuestionModel, SurveyModel
 from src.survey.repository import SqlAlchemySurveyRepository
 from src.survey.schemas import Answer
+from tests.seed_helpers import SEEDED_QUESTION_IDS, answer_all_questions
 
 AUTH_USER_1 = {"Authorization": "Bearer dev-user-1"}
 AUTH_USER_2 = {"Authorization": "Bearer dev-user-2"}
@@ -51,7 +52,7 @@ def test_start_survey_when_authenticated_then_returns_draft_with_question_option
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "DRAFT"
-    assert len(body["questions"]) == 2
+    assert len(body["questions"]) == len(SEEDED_QUESTION_IDS) == 10
     first_option = body["questions"][0]["options"][0]
     assert set(first_option.keys()) == {"selectedOption", "label"}
     assert "weight" not in body["questions"][0]
@@ -135,18 +136,7 @@ def test_complete_survey_when_all_answered_then_returns_200_and_blocks_mutations
     # Arrange
     draft = client.post("/api/surveys", headers=AUTH_USER_1).json()
     survey_id = draft["surveyId"]
-    res1 = client.put(
-        f"/api/surveys/{survey_id}/answers",
-        headers=AUTH_USER_1,
-        json={"questionId": 1, "selectedOption": 2},
-    )
-    res2 = client.put(
-        f"/api/surveys/{survey_id}/answers",
-        headers=AUTH_USER_1,
-        json={"questionId": 2, "selectedOption": 2},
-    )
-    assert res1.status_code == 204
-    assert res2.status_code == 204
+    answer_all_questions(client, survey_id, AUTH_USER_1, selected_option=2)
 
     # Act
     completed = client.post(f"/api/surveys/{survey_id}/complete", headers=AUTH_USER_1)
@@ -203,16 +193,7 @@ def test_numeric_columns_when_persisted_then_preserve_exact_decimal_type(
     # Arrange
     draft = client.post("/api/surveys", headers=AUTH_USER_1).json()
     survey_id = draft["surveyId"]
-    client.put(
-        f"/api/surveys/{survey_id}/answers",
-        headers=AUTH_USER_1,
-        json={"questionId": 1, "selectedOption": 2},
-    )
-    client.put(
-        f"/api/surveys/{survey_id}/answers",
-        headers=AUTH_USER_1,
-        json={"questionId": 2, "selectedOption": 2},
-    )
+    answer_all_questions(client, survey_id, AUTH_USER_1, selected_option=2)
     client.post(f"/api/surveys/{survey_id}/complete", headers=AUTH_USER_1)
 
     # Act
@@ -299,51 +280,30 @@ def test_complete_survey_when_optional_question_unanswered_then_succeeds(
     client: TestClient,
     db_session: Session,
 ) -> None:
-    # Arrange: agregar una pregunta opcional (is_required=False) al catálogo
-    from src.survey.models import QuestionOptionModel
-
-    optional_q = QuestionModel(
-        question_id=3,
-        text="Pregunta opcional de horizonte secundario",
-        weight=Decimal("0.00"),
-        display_order=3,
-        is_required=False,
-        is_active=True,
-    )
-    optional_q.options = [
-        QuestionOptionModel(
-            option_number=1,
-            text="Opción A",
-            value=Decimal("10.00"),
-        )
-    ]
-    db_session.add(optional_q)
+    # Arrange: volver opcional (is_required=False) la última pregunta del catálogo,
+    # sin superar el máximo de 10 preguntas activas (BR-01).
+    optional_question_id = SEEDED_QUESTION_IDS[-1]
+    optional_q = db_session.execute(
+        select(QuestionModel).where(QuestionModel.question_id == optional_question_id)
+    ).scalar_one()
+    optional_q.is_required = False
     db_session.commit()
 
     draft = client.post("/api/surveys", headers=AUTH_USER_1).json()
     survey_id = draft["surveyId"]
 
-    assert (
-        client.put(
-            f"/api/surveys/{survey_id}/answers",
-            headers=AUTH_USER_1,
-            json={"questionId": 1, "selectedOption": 2},
-        ).status_code
-        == 204
-    )
-    assert (
-        client.put(
-            f"/api/surveys/{survey_id}/answers",
-            headers=AUTH_USER_1,
-            json={"questionId": 2, "selectedOption": 2},
-        ).status_code
-        == 204
+    answer_all_questions(
+        client,
+        survey_id,
+        AUTH_USER_1,
+        selected_option=2,
+        skip=(optional_question_id,),
     )
 
     # Act
     completed = client.post(f"/api/surveys/{survey_id}/complete", headers=AUTH_USER_1)
 
-    # Assert (BR-03 / SCRUM-12)
+    # Assert (BR-03 / SCRUM-12): 0.20 x (5 x 30.00 + 4 x 35.00) = 58.00
     assert completed.status_code == 200
     result = completed.json()
     assert set(result.keys()) == {
@@ -354,4 +314,4 @@ def test_complete_survey_when_optional_question_unanswered_then_succeeds(
     }
     assert result["evaluationStatus"] == "COMPLETED"
     assert result["assignedCategory"] == "MODERATE"
-    assert result["totalScore"] == "65.00"
+    assert result["totalScore"] == "58.00"

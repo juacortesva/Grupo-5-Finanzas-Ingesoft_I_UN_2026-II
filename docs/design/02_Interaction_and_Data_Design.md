@@ -359,7 +359,7 @@ La evaluación se ejecuta después de confirmar la transición a `COMPLETED`. Un
 
 | Business rule or invariant | Where it is enforced (component logic / data constraint / both) | How |
 |---|---|---|
-| **`BR-01`** — acotación del cuestionario (máximo 10 preguntas, peso ≥ 0) | Both | Datos: a lo sumo 10 filas activas en `question` con `weight >= 0`. Lógica: `startSurvey` arma el cuestionario desde ese catálogo. |
+| **`BR-01`** — acotación del cuestionario (10 preguntas, máximo admitido; peso ≥ 0) | Both | Datos: 10 filas activas en `question` (a lo sumo 10) con `weight >= 0`. Lógica: `startSurvey` arma el cuestionario desde ese catálogo. |
 | **`BR-02`** — unicidad de borrador (`DRAFT`) | Both | Datos: índice único parcial `(client_id) WHERE status = 'DRAFT'` en `survey`. Lógica: `startSurvey` y `resumeSurvey` devuelven el `DRAFT` existente sin duplicarlo. |
 | **`BR-03`** — completitud e inmutabilidad al cierre (`COMPLETED`) | Both | Lógica: `SurveyManager.completeSurvey` exige respuestas en todas las `question` obligatorias y `SurveyManager.saveAnswer` rechaza si `status ≠ DRAFT`. Datos: `completed_at` inmutable una vez fijado. |
 | **`BR-04`** — categoría única vigente por cliente | Both | Lógica: `CategorizationService.evaluateProfile` deja un único perfil vigente vinculado a `survey_id`. Datos: `client_id` único y `assigned_category` obligatorio en `financial_profile`. |

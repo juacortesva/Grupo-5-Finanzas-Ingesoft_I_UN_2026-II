@@ -22,6 +22,7 @@ from src.core.config import settings
 from src.survey.enums import SurveyStatus
 from src.survey.models import AnswerModel, QuestionModel, SurveyModel
 from src.survey.repository import SqlAlchemySurveyRepository
+from tests.seed_helpers import SEEDED_QUESTION_IDS
 
 pytestmark = pytest.mark.integration
 
@@ -123,9 +124,9 @@ def test_find_draft_when_exists_then_returns_answers_and_ordered_catalog(
     migrated_session.add(persisted)
     _add_answer(migrated_session, persisted.survey_id, 1, Decimal("25.50"))
     _add_answer(migrated_session, persisted.survey_id, 2, Decimal("10.00"))
-    _add_question(migrated_session, question_id=10, display_order=20, is_active=True)
-    _add_question(migrated_session, question_id=11, display_order=10, is_active=True)
-    _add_question(migrated_session, question_id=12, display_order=15, is_active=False)
+    _add_question(migrated_session, question_id=110, display_order=120, is_active=True)
+    _add_question(migrated_session, question_id=111, display_order=110, is_active=True)
+    _add_question(migrated_session, question_id=112, display_order=115, is_active=False)
     migrated_session.commit()
     migrated_session.expire_all()
     repo = SqlAlchemySurveyRepository(migrated_session)
@@ -144,7 +145,11 @@ def test_find_draft_when_exists_then_returns_answers_and_ordered_catalog(
     assert isinstance(answers_by_q[1].option_value, Decimal)
     assert answers_by_q[1].option_value == Decimal("25.50")
     assert answers_by_q[2].option_value == Decimal("10.00")
-    assert [q.question_id for q in draft.questions] == [1, 2, 11, 10]
+    assert [q.question_id for q in draft.questions] == [
+        *SEEDED_QUESTION_IDS,
+        111,
+        110,
+    ]
     assert [opt.option_number for opt in draft.questions[0].options] == [1, 2, 3]
     assert isinstance(draft.questions[0].weight, Decimal)
     assert _count_client_surveys(migrated_session, CLIENT_1_ID, SurveyStatus.DRAFT) == 1
@@ -216,7 +221,7 @@ def test_find_by_id_when_survey_belongs_to_owner_then_returns_survey(
     assert len(found.answers) == 1
     assert isinstance(found.answers[0].option_value, Decimal)
     assert found.answers[0].option_value == Decimal("20.00")
-    assert [q.question_id for q in found.questions] == [1, 2]
+    assert [q.question_id for q in found.questions] == SEEDED_QUESTION_IDS
     stored = migrated_session.get(SurveyModel, persisted.survey_id)
     assert stored is not None
     assert (stored.client_id, stored.status) == (CLIENT_1_ID, status.value)
