@@ -27,7 +27,7 @@ def test_settings_when_database_url_missing_then_raises_validation_error(
 
     # Act & Assert
     with pytest.raises(PydanticValidationError):
-        Settings(_env_file=None)  # type: ignore[call-arg]
+        Settings(_env_file=None)
 
 
 def test_start_survey_when_unauthenticated_then_returns_401(
@@ -259,3 +259,99 @@ def test_repository_for_update_when_survey_completed_then_rejects_mutations(
     assert closed.status == SurveyStatus.COMPLETED
     assert duplicate_close is None
     assert late_answer is False
+
+
+def test_start_survey_when_authenticated_then_returns_sorted_contract(
+    client: TestClient,
+) -> None:
+    # Arrange & Act (CT-01 / SCRUM-12)
+    response = client.post("/api/surveys", headers=AUTH_USER_1)
+
+    # Assert
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body.keys()) == {
+        "surveyId",
+        "status",
+        "startedAt",
+        "questions",
+        "answers",
+    }
+    assert body["status"] == "DRAFT"
+    assert body["answers"] == []
+
+    display_orders = [q["displayOrder"] for q in body["questions"]]
+    assert display_orders == sorted(display_orders)
+
+    for question in body["questions"]:
+        assert set(question.keys()) == {
+            "questionId",
+            "text",
+            "displayOrder",
+            "isRequired",
+            "options",
+        }
+        option_numbers = [opt["selectedOption"] for opt in question["options"]]
+        assert option_numbers == sorted(option_numbers)
+
+
+def test_complete_survey_when_optional_question_unanswered_then_succeeds(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    # Arrange: agregar una pregunta opcional (is_required=False) al catálogo
+    from src.survey.models import QuestionOptionModel
+
+    optional_q = QuestionModel(
+        question_id=3,
+        text="Pregunta opcional de horizonte secundario",
+        weight=Decimal("0.00"),
+        display_order=3,
+        is_required=False,
+        is_active=True,
+    )
+    optional_q.options = [
+        QuestionOptionModel(
+            option_number=1,
+            text="Opción A",
+            value=Decimal("10.00"),
+        )
+    ]
+    db_session.add(optional_q)
+    db_session.commit()
+
+    draft = client.post("/api/surveys", headers=AUTH_USER_1).json()
+    survey_id = draft["surveyId"]
+
+    assert (
+        client.put(
+            f"/api/surveys/{survey_id}/answers",
+            headers=AUTH_USER_1,
+            json={"questionId": 1, "selectedOption": 2},
+        ).status_code
+        == 204
+    )
+    assert (
+        client.put(
+            f"/api/surveys/{survey_id}/answers",
+            headers=AUTH_USER_1,
+            json={"questionId": 2, "selectedOption": 2},
+        ).status_code
+        == 204
+    )
+
+    # Act
+    completed = client.post(f"/api/surveys/{survey_id}/complete", headers=AUTH_USER_1)
+
+    # Assert (BR-03 / SCRUM-12)
+    assert completed.status_code == 200
+    result = completed.json()
+    assert set(result.keys()) == {
+        "surveyId",
+        "assignedCategory",
+        "evaluationStatus",
+        "totalScore",
+    }
+    assert result["evaluationStatus"] == "COMPLETED"
+    assert result["assignedCategory"] == "MODERATE"
+    assert result["totalScore"] == "65.00"
