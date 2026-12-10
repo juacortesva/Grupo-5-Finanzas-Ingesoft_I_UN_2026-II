@@ -1,15 +1,29 @@
-import { formatDecimalScore } from "../../../shared/utils/formatters";
 import { EvaluationResultResponse } from "../../survey/types";
-import { CATEGORY_PRESENTATIONS } from "../types";
+import { CATEGORY_PRESENTATIONS, isProvisionalEvaluation } from "../types";
+import { EvaluationScoreBadge } from "./EvaluationScoreBadge";
 
 interface FinancialDashboardPanelProps {
   result: EvaluationResultResponse;
   onReevaluate: () => void;
 }
 
+function DashboardProvisionalNotice() {
+  return (
+    <div className="provisional-status-box" role="status">
+      <p className="provisional-status-title">Estado provisional por falla temporal</p>
+      <p className="provisional-status-text">
+        Tu encuesta quedó guardada con categoría provisional debido a una falla temporal en la
+        evaluación. Cuando desees obtener tu categoría definitiva, usa el botón &quot;Volver a
+        evaluar perfil&quot;.
+      </p>
+    </div>
+  );
+}
+
 /** Panel principal con el resumen del perfil financiero asignado y su plan inicial. */
 export function FinancialDashboardPanel({ result, onReevaluate }: FinancialDashboardPanelProps) {
   const presentation = CATEGORY_PRESENTATIONS[result.assignedCategory];
+  const isProvisional = isProvisionalEvaluation(result);
 
   return (
     <section className="dashboard-panel" aria-live="polite">
@@ -22,10 +36,10 @@ export function FinancialDashboardPanel({ result, onReevaluate }: FinancialDashb
 
       <p className="category-description">{presentation.description}</p>
 
-      {result.totalScore !== null && (
-        <p className="category-score">
-          Puntaje ponderado: <strong>{formatDecimalScore(result.totalScore)}</strong>
-        </p>
+      {isProvisional ? (
+        <DashboardProvisionalNotice />
+      ) : (
+        <EvaluationScoreBadge totalScore={result.totalScore} />
       )}
 
       <div className="dashboard-plan-section">

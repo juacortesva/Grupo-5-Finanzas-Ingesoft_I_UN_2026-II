@@ -1,10 +1,18 @@
-import { FinancialCategory } from "../survey/types";
+import { EvaluationResultResponse, EvaluationStatus, FinancialCategory } from "../survey/types";
 
 export interface CategoryPresentation {
   title: string;
   description: string;
   badgeTone: "conservative" | "moderate" | "aggressive" | "provisional";
   planHighlights: string[];
+}
+
+/** Indica si el resultado de evaluación corresponde al estado provisional (BR-06). */
+export function isProvisionalEvaluation(result: EvaluationResultResponse): boolean {
+  return (
+    result.evaluationStatus === EvaluationStatus.ERROR ||
+    result.assignedCategory === FinancialCategory.UNDER_EVALUATION
+  );
 }
 
 export const CATEGORY_PRESENTATIONS: Readonly<Record<FinancialCategory, CategoryPresentation>> = {
@@ -39,13 +47,15 @@ export const CATEGORY_PRESENTATIONS: Readonly<Record<FinancialCategory, Category
     ],
   },
   [FinancialCategory.UNDER_EVALUATION]: {
-    title: "En Evaluación (Provisional)",
+    title: "En evaluación (Provisional)",
     description:
-      "Tu encuesta se guardó correctamente, pero ocurrió una falla temporal al evaluarla.",
+      "Tu encuesta se guardó, pero ocurrió una falla temporal al evaluarla. Tienes una " +
+      "categoría provisional y puedes continuar.",
     badgeTone: "provisional",
     planHighlights: [
-      "Tus respuestas permanecen seguras y cerradas sin pérdida de información.",
-      "Puedes continuar explorando la plataforma mientras se regulariza tu evaluación.",
+      "Tus respuestas quedaron guardadas de forma segura y la encuesta fue cerrada.",
+      "Se asignó la categoría provisional (UNDER_EVALUATION) para continuar sin bloqueos.",
+      "Cuando desees obtener tu categoría definitiva, puedes realizar una nueva evaluación.",
     ],
   },
 };

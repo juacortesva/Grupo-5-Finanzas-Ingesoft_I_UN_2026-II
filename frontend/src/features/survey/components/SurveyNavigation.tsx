@@ -21,9 +21,27 @@ function resolvePrimaryAction(survey: UseSurveyState): PrimaryAction {
   }
   return {
     label: survey.isSubmitting ? "Evaluando perfil..." : "Confirmar y enviar",
-    disabled: !survey.allRequiredAnswered || survey.isSavingAnswer || survey.isSubmitting,
+    disabled:
+      !survey.allRequiredAnswered ||
+      survey.isSavingAnswer ||
+      survey.isSubmitting ||
+      survey.isSubmissionBlocked,
     onClick: () => void survey.submitSurvey(),
   };
+}
+
+function SubmissionBlockedNotice({ onRestart }: { onRestart: () => void }) {
+  return (
+    <div className="pending-required-notice" role="status">
+      <span>
+        Tu encuesta quedó cerrada sin poder completar la evaluación en este intento. Puedes iniciar
+        una nueva evaluación.
+      </span>
+      <button type="button" className="secondary-button" onClick={onRestart}>
+        Realizar nueva evaluación
+      </button>
+    </div>
+  );
 }
 
 /** Botones Anterior y Siguiente / Confirmar y enviar de la encuesta. */
@@ -34,6 +52,9 @@ export function SurveyNavigation({ survey }: SurveyNavigationProps) {
 
   return (
     <>
+      {survey.isSubmissionBlocked && (
+        <SubmissionBlockedNotice onRestart={() => void survey.restartSurvey()} />
+      )}
       {showPendingNotice && (
         <div className="pending-required-notice" role="status">
           <span>

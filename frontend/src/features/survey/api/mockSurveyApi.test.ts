@@ -69,4 +69,21 @@ describe("mockSurveyApi", () => {
     expect(result.assignedCategory).toBe(FinancialCategory.UNDER_EVALUATION);
     expect(result.totalScore).toBeNull();
   });
+
+  it("test_complete_survey_when_double_persistence_fails_then_rejects_with_503", async () => {
+    // Arrange
+    resetMockSurveyState({ simulateDoublePersistenceError: true });
+    const draft = await mockSurveyApi.startSurvey();
+    for (const question of draft.questions) {
+      await mockSurveyApi.saveAnswer(draft.surveyId, {
+        questionId: question.questionId,
+        selectedOption: 2,
+      });
+    }
+
+    // Act & Assert
+    await expect(mockSurveyApi.completeSurvey(draft.surveyId)).rejects.toMatchObject({
+      status: 503,
+    });
+  });
 });
