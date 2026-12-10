@@ -166,7 +166,11 @@ class SqlAlchemySurveyRepository:
 
         self._upsert_answer(survey_id, answer)
         survey_row.updated_at = datetime.now(UTC)
-        self._db.commit()
+        try:
+            self._db.commit()
+        except IntegrityError:
+            self._db.rollback()
+            raise
         return True
 
     def _upsert_answer(self, survey_id: UUID, answer: Answer) -> None:
