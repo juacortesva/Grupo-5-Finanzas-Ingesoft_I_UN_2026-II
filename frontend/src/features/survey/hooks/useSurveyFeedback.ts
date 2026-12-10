@@ -1,13 +1,15 @@
 import { useCallback, useState } from "react";
 import { ApiError } from "../../../api/httpClient";
 
+export type SaveSyncState = "idle" | "saving" | "saved" | "error";
+
 /** Mensajes visibles para el usuario, compartidos por los hooks de la encuesta. */
 export interface SurveyFeedback {
   errorMessage: string | null;
-  saveFeedback: string | null;
+  saveSyncState: SaveSyncState;
   showError: (error: unknown) => void;
   clearError: () => void;
-  setSaveFeedback: (message: string | null) => void;
+  setSaveSyncState: (state: SaveSyncState) => void;
 }
 
 function resolveUserErrorMessage(error: unknown): string {
@@ -17,10 +19,10 @@ function resolveUserErrorMessage(error: unknown): string {
   return "Ocurrió un error inesperado. Por favor, intenta nuevamente.";
 }
 
-/** Estado del mensaje de error y del aviso de guardado de la encuesta. */
+/** Estado del mensaje de error y de sincronización de guardado de la encuesta. */
 export function useSurveyFeedback(): SurveyFeedback {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [saveSyncState, setSaveSyncState] = useState<SaveSyncState>("idle");
 
   const showError = useCallback((error: unknown) => {
     setErrorMessage(resolveUserErrorMessage(error));
@@ -30,5 +32,11 @@ export function useSurveyFeedback(): SurveyFeedback {
     setErrorMessage(null);
   }, []);
 
-  return { errorMessage, saveFeedback, showError, clearError, setSaveFeedback };
+  return {
+    errorMessage,
+    saveSyncState,
+    showError,
+    clearError,
+    setSaveSyncState,
+  };
 }

@@ -1,7 +1,7 @@
 import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 import { findNextPendingQuestionIndex } from "../../../shared/utils/formatters";
 import { SurveyApiPort } from "../api/surveyApi";
-import { QuestionDto, SurveyDraftResponse } from "../types";
+import { QuestionDto, SurveyDraftResponse, SurveyStatus } from "../types";
 import { SurveyFeedback } from "./useSurveyFeedback";
 
 /** Estado del borrador visible para la vista. */
@@ -10,6 +10,7 @@ export interface SurveyDraftView {
   sortedQuestions: QuestionDto[];
   currentIndex: number;
   selectedOptionByQuestion: Readonly<Record<number, number>>;
+  resumedAnswersCount: number;
   isLoading: boolean;
 }
 
@@ -37,17 +38,21 @@ export function useSurveyLoader(api: SurveyApiPort, feedback: SurveyFeedback): S
   const [draft, setDraft] = useState<SurveyDraftResponse | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptionByQuestion, setSelectedMap] = useState<Record<number, number>>({});
+  const [resumedAnswersCount, setResumedAnswersCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const { clearError, setSaveFeedback, showError } = feedback;
+  const { clearError, setSaveSyncState, showError } = feedback;
 
   const loadSurvey = useCallback(async () => {
     setIsLoading(true);
     clearError();
-    setSaveFeedback(null);
+    setSaveSyncState("idle");
+    setResumedAnswersCount(0);
     try {
       const loaded = await api.startSurvey();
+      const isResumed = loaded.status === SurveyStatus.DRAFT && loaded.answers.length > 0;
       setDraft(loaded);
       setSelectedMap(buildAnswerMap(loaded));
+      setResumedAnswersCount(isResumed ? loaded.answers.length : 0);
       setCurrentIndex(
         findNextPendingQuestionIndex(sortQuestions(loaded.questions), loaded.answers),
       );
@@ -56,13 +61,20 @@ export function useSurveyLoader(api: SurveyApiPort, feedback: SurveyFeedback): S
     } finally {
       setIsLoading(false);
     }
-  }, [api, clearError, setSaveFeedback, showError]);
+  }, [api, clearError, setSaveSyncState, showError]);
 
   useEffect(() => {
     void loadSurvey();
   }, [loadSurvey]);
 
   const sortedQuestions = useMemo(() => (draft ? sortQuestions(draft.questions) : []), [draft]);
-  const view = { draft, sortedQuestions, currentIndex, selectedOptionByQuestion, isLoading };
+  const view = {
+    draft,
+    sortedQuestions,
+    currentIndex,
+    selectedOptionByQuestion,
+    resumedAnswersCount,
+    isLoading,
+  };
   return { view, setSelectedMap, setCurrentIndex, loadSurvey };
 }

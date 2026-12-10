@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import { SurveyApiPort, surveyApi } from "../api/surveyApi";
 import { EvaluationResultResponse, QuestionDto, SurveyDraftResponse } from "../types";
 import { useAnswerSaver } from "./useAnswerSaver";
-import { useSurveyFeedback } from "./useSurveyFeedback";
+import { SaveSyncState, useSurveyFeedback } from "./useSurveyFeedback";
 import { useSurveyLoader } from "./useSurveyLoader";
 import { useSurveyNavigation } from "./useSurveyNavigation";
 import { useSurveySubmission } from "./useSurveySubmission";
@@ -13,10 +13,11 @@ export interface UseSurveyState {
   currentIndex: number;
   currentQuestion: QuestionDto | null;
   selectedOptionByQuestion: Readonly<Record<number, number>>;
+  resumedAnswersCount: number;
   isLoading: boolean;
   isSavingAnswer: boolean;
   isSubmitting: boolean;
-  saveFeedback: string | null;
+  saveSyncState: SaveSyncState;
   errorMessage: string | null;
   result: EvaluationResultResponse | null;
   allRequiredAnswered: boolean;
@@ -24,6 +25,7 @@ export interface UseSurveyState {
   selectOption: (questionId: number, selectedOption: number) => Promise<void>;
   goToPreviousQuestion: () => void;
   goToNextQuestion: () => void;
+  goToQuestion: (index: number) => void;
   goToFirstPendingQuestion: () => void;
   submitSurvey: () => Promise<void>;
   restartSurvey: () => Promise<void>;
@@ -54,7 +56,7 @@ export function useSurvey(api: SurveyApiPort = surveyApi): UseSurveyState {
   const submission = useSurveySubmission(api, loader.view.draft, feedback);
   const { sortedQuestions, currentIndex, selectedOptionByQuestion } = loader.view;
   const { loadSurvey, setCurrentIndex } = loader;
-  const { setSaveFeedback } = feedback;
+  const { setSaveSyncState } = feedback;
   const { resetResult } = submission;
 
   const pendingRequiredCount = useMemo(
@@ -65,8 +67,8 @@ export function useSurvey(api: SurveyApiPort = surveyApi): UseSurveyState {
 
   const goToFirstPendingQuestion = useCallback(() => {
     setCurrentIndex(findFirstPendingIndex(sortedQuestions, selectedOptionByQuestion));
-    setSaveFeedback(null);
-  }, [sortedQuestions, selectedOptionByQuestion, setCurrentIndex, setSaveFeedback]);
+    setSaveSyncState("idle");
+  }, [sortedQuestions, selectedOptionByQuestion, setCurrentIndex, setSaveSyncState]);
 
   const restartSurvey = useCallback(async () => {
     resetResult();
@@ -79,7 +81,7 @@ export function useSurvey(api: SurveyApiPort = surveyApi): UseSurveyState {
     ...navigation,
     currentQuestion: sortedQuestions[currentIndex] ?? null,
     errorMessage: feedback.errorMessage,
-    saveFeedback: feedback.saveFeedback,
+    saveSyncState: feedback.saveSyncState,
     isSubmitting: submission.isSubmitting,
     result: submission.result,
     submitSurvey: submission.submitSurvey,
