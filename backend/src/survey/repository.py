@@ -3,7 +3,7 @@ from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from src.survey.enums import SurveyStatus
@@ -109,15 +109,18 @@ class SqlAlchemySurveyRepository:
         )
         try:
             self._db.add(record)
+            saved = self._to_survey(record, survey.questions)
             self._db.commit()
-            self._db.refresh(record)
         except IntegrityError:
             self._db.rollback()
             existing = self.find_draft_by_user_id(survey.user_id)
             if existing is not None:
                 return existing
             raise
-        return self._to_survey(record, survey.questions)
+        except SQLAlchemyError:
+            self._db.rollback()
+            raise
+        return saved
 
     def update_status(
         self,
@@ -127,26 +130,33 @@ class SqlAlchemySurveyRepository:
         completed_at: datetime | None = None,
     ) -> Survey | None:
         """Transición DRAFT -> COMPLETED con FOR UPDATE (CT-05, BR-03)."""
-        stmt = (
-            select(SurveyModel)
-            .where(
-                SurveyModel.survey_id == survey_id,
-                SurveyModel.client_id == user_id,
-                SurveyModel.status == SurveyStatus.DRAFT.value,
+        try:
+            questions = self.list_active_questions()
+            stmt = (
+                select(SurveyModel)
+                .where(
+                    SurveyModel.survey_id == survey_id,
+                    SurveyModel.client_id == user_id,
+                    SurveyModel.status == SurveyStatus.DRAFT.value,
+                )
+                .options(selectinload(SurveyModel.answers))
+                .with_for_update()
             )
-            .with_for_update()
-        )
-        survey_row = self._db.execute(stmt).scalar_one_or_none()
-        if survey_row is None:
-            self._db.rollback()
-            return None
+            survey_row = self._db.execute(stmt).scalar_one_or_none()
+            if survey_row is None:
+                self._db.rollback()
+                return None
 
-        now = completed_at or datetime.now(UTC)
-        survey_row.status = new_status.value
-        survey_row.completed_at = now
-        survey_row.updated_at = now
-        self._db.commit()
-        return self.find_by_id(survey_id, user_id)
+            now = completed_at or datetime.now(UTC)
+            survey_row.status = new_status.value
+            survey_row.completed_at = now
+            survey_row.updated_at = now
+            saved = self._to_survey(survey_row, questions)
+            self._db.commit()
+        except SQLAlchemyError:
+            self._db.rollback()
+            raise
+        return saved
 
     def save_answer(self, survey_id: UUID, user_id: UUID, answer: Answer) -> bool:
         """Bloquea encuesta DRAFT y realiza upsert de respuesta (CT-08)."""
